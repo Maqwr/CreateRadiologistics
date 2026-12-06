@@ -33,7 +33,7 @@ public class CameraFeedRenderer {
         }
     }
 
-    private static final Map<BlockPos, CacheEntry> SOURCE_CACHE = new HashMap<>();
+    private static final Map<String, CacheEntry> SOURCE_CACHE = new HashMap<>();
 
     public static void render(JsonObject obj, PoseStack poseStack, MultiBufferSource bufferSource, String cacheKey, int packedLight, float minX, float maxX, float minY, float maxY) {
         double x = obj.has("x") ? obj.get("x").getAsDouble() : 0;
@@ -49,6 +49,13 @@ public class CameraFeedRenderer {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
 
+        java.util.UUID broadcastUUID = null;
+        if (obj.has("uuid")) {
+            try {
+                broadcastUUID = java.util.UUID.fromString(obj.get("uuid").getAsString());
+            } catch (Throwable ignored) {}
+        }
+
         BlockPos modulePos = new BlockPos(cx, cy, cz);
         net.minecraft.world.item.ItemStack cassette = net.minecraft.world.item.ItemStack.EMPTY;
         if (obj.has("cassette_nbt")) {
@@ -58,24 +65,49 @@ public class CameraFeedRenderer {
                 cassette = net.minecraft.world.item.ItemStack.parse(mc.level.registryAccess(), tag).orElse(net.minecraft.world.item.ItemStack.EMPTY);
             } catch (Throwable ignored) {}
         }
+        if (cassette.isEmpty() && broadcastUUID != null) {
+            cassette = com.radiologistics.create.compat.VistaIntegrationHelper.createSyntheticCassette(broadcastUUID);
+        }
         if (cassette.isEmpty()) {
             net.minecraft.world.level.block.entity.BlockEntity be = mc.level.getBlockEntity(modulePos);
             if (be instanceof MainComputerBlockEntity computer) {
                 cassette = computer.getCassette();
             }
         }
-        if (cassette.isEmpty()) return;
+        if (broadcastUUID == null && !cassette.isEmpty()) {
+            try {
+                Class<?> vistaModClass = Class.forName("net.mehvahdjukaar.vista.VistaMod");
+                java.util.function.Supplier<?> linkedFeedComponentSupplier = (java.util.function.Supplier<?>) vistaModClass.getField("LINKED_FEED_COMPONENT").get(null);
+                net.minecraft.core.component.DataComponentType<?> componentType = (net.minecraft.core.component.DataComponentType<?>) linkedFeedComponentSupplier.get();
+                broadcastUUID = (java.util.UUID) cassette.get(componentType);
+            } catch (Throwable ignored) {}
+        }
+        if (cassette.isEmpty() && broadcastUUID == null) return;
 
-        java.util.UUID broadcastUUID = null;
-        try {
-            Class<?> vistaModClass = Class.forName("net.mehvahdjukaar.vista.VistaMod");
-            java.util.function.Supplier<?> linkedFeedComponentSupplier = (java.util.function.Supplier<?>) vistaModClass.getField("LINKED_FEED_COMPONENT").get(null);
-            net.minecraft.core.component.DataComponentType<?> componentType = (net.minecraft.core.component.DataComponentType<?>) linkedFeedComponentSupplier.get();
-            broadcastUUID = (java.util.UUID) cassette.get(componentType);
-        } catch (Throwable ignored) {}
+        if (broadcastUUID != null && obj.has("cam_x")) {
+            try {
+                BlockPos camPos = new BlockPos(obj.get("cam_x").getAsInt(), obj.get("cam_y").getAsInt(), obj.get("cam_z").getAsInt());
+                Class<?> bmClass = Class.forName("net.mehvahdjukaar.vista.common.broadcast.BroadcastManager");
+                java.lang.reflect.Method getInstanceMethod = bmClass.getMethod("getInstance", net.minecraft.world.level.Level.class);
+                Object bm = getInstanceMethod.invoke(null, mc.level);
+                if (bm != null) {
+                    java.lang.reflect.Method getFeedLoc = bmClass.getMethod("getFeedLocationById", java.util.UUID.class);
+                    Object loc = getFeedLoc.invoke(bm, broadcastUUID);
+                    if (loc == null) {
+                        Class<?> locClass = Class.forName("net.mehvahdjukaar.vista.common.broadcast.LevelBEBroadcastLocation");
+                        java.lang.reflect.Method ofMethod = locClass.getMethod("of", net.minecraft.world.level.Level.class, BlockPos.class);
+                        Object newLoc = ofMethod.invoke(null, mc.level, camPos);
+                        Class<?> ibLocClass = Class.forName("net.mehvahdjukaar.vista.common.broadcast.IBroadcastLocation");
+                        java.lang.reflect.Method linkFeedMethod = bmClass.getMethod("linkFeed", java.util.UUID.class, ibLocClass);
+                        linkFeedMethod.invoke(bm, broadcastUUID, newLoc);
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
 
+        String sourceKey = (broadcastUUID != null ? broadcastUUID.toString() : modulePos.toString());
         try {
-            Object videoSource = getVideoSource(modulePos, cassette);
+            Object videoSource = getVideoSource(sourceKey, cassette, broadcastUUID);
             if (videoSource == null) return;
 
             int resolutionScale = 8;
@@ -97,7 +129,8 @@ public class CameraFeedRenderer {
             Class<?> animStateClass = Class.forName("net.mehvahdjukaar.vista.common.tv.IntAnimationState");
             Object noAnim = animStateClass.getField("NO_ANIM").get(null);
 
-            java.lang.reflect.Method getFrameBuilderMethod = videoSource.getClass().getMethod(
+            java.lang.reflect.Method getFrameBuilderMethod = com.radiologistics.create.compat.ReflectionCompat.findMethodWithOptionalLeadingParam(
+                videoSource.getClass(),
                 "getVideoFrameBuilder",
                 float.class,
                 MultiBufferSource.class,
@@ -110,9 +143,11 @@ public class CameraFeedRenderer {
                 animStateClass,
                 boolean.class
             );
+            if (getFrameBuilderMethod == null) return;
 
             float partialTicks = 0.0f;
-            Object vertexConsumer = getFrameBuilderMethod.invoke(
+            Object vertexConsumer = com.radiologistics.create.compat.ReflectionCompat.invokeWithOptionalLeadingParam(
+                getFrameBuilderMethod,
                 videoSource,
                 partialTicks,
                 bufferSource,
@@ -129,6 +164,9 @@ public class CameraFeedRenderer {
             if (vertexConsumer instanceof VertexConsumer consumer) {
                 boolean mirror = cacheKey != null && !cacheKey.endsWith("_back") && !cacheKey.equals("radiologistics_helmet_feed");
                 drawClipsQuad(consumer, poseStack, x, y, w, h, packedLight, minX, maxX, minY, maxY, mirror);
+                if (bufferSource instanceof MultiBufferSource.BufferSource bs) {
+                    bs.endBatch();
+                }
 
                 String camGizmos = obj.has("gizmos") ? obj.get("gizmos").getAsString() : "[]";
                 if (camGizmos != null && !camGizmos.equals("[]") && !camGizmos.isBlank()) {
@@ -158,15 +196,28 @@ public class CameraFeedRenderer {
                                         }
                                     } catch (Throwable ignored) {}
                                 }
+                                if (viewFinder == null && obj.has("cam_x")) {
+                                    try {
+                                        BlockPos camPos = new BlockPos(obj.get("cam_x").getAsInt(), obj.get("cam_y").getAsInt(), obj.get("cam_z").getAsInt());
+                                        if (mc.level.isLoaded(camPos)) {
+                                            net.minecraft.world.level.block.entity.BlockEntity be = mc.level.getBlockEntity(camPos);
+                                            if (be != null && be.getClass().getName().equals("net.mehvahdjukaar.vista.common.view_finder.ViewFinderBlockEntity")) {
+                                                viewFinder = be;
+                                            }
+                                        }
+                                    } catch (Throwable ignored) {}
+                                }
 
-                                if (viewFinder != null) {
-                                    for (JsonElement gizmoEl : arr) {
-                                        if (gizmoEl.isJsonObject()) {
-                                            JsonObject gizmoObj = gizmoEl.getAsJsonObject();
-                                            String gType = gizmoObj.has("type") ? gizmoObj.get("type").getAsString() : "2d";
-                                            if (gType.equals("3d")) {
+                                for (JsonElement gizmoEl : arr) {
+                                    if (gizmoEl.isJsonObject()) {
+                                        JsonObject gizmoObj = gizmoEl.getAsJsonObject();
+                                        String gType = gizmoObj.has("type") ? gizmoObj.get("type").getAsString() : "2d";
+                                        if (gType.equals("3d")) {
+                                            if (viewFinder != null) {
                                                 renderProjected3DGizmosForCamera(gizmoObj, g, mc.font, viewFinder, 100.0, 100.0, mirror);
                                             }
+                                        } else if (gType.equals("2d")) {
+                                            HelmetOverlayRenderer.render2D(g, mc.font, gizmoObj, 0.0, 100.0, 0.0, 100.0);
                                         }
                                     }
                                 }
@@ -223,16 +274,25 @@ public class CameraFeedRenderer {
         vertexConsumer.setNormal(normal.x, normal.y, normal.z);
     }
 
-    private static Object getVideoSource(BlockPos pos, net.minecraft.world.item.ItemStack currentCassette) {
-        CacheEntry entry = SOURCE_CACHE.get(pos);
-        if (entry == null || !net.minecraft.world.item.ItemStack.matches(entry.cassette, currentCassette)) {
+    private static Object getVideoSource(String key, net.minecraft.world.item.ItemStack currentCassette, java.util.UUID broadcastUUID) {
+        CacheEntry entry = SOURCE_CACHE.get(key);
+        if (entry == null || (!currentCassette.isEmpty() && !net.minecraft.world.item.ItemStack.matches(entry.cassette, currentCassette))) {
             try {
-                Class<?> videoSourceClass = Class.forName("net.mehvahdjukaar.vista.client.video_source.IVideoSource");
-                java.lang.reflect.Method createMethod = videoSourceClass.getMethod("create", net.minecraft.world.item.ItemStack.class);
-                Object videoSource = createMethod.invoke(null, currentCassette);
+                Object videoSource = null;
+                if (broadcastUUID != null) {
+                    try {
+                        Class<?> bvsClass = Class.forName("net.mehvahdjukaar.vista.client.video_source.BroadcastVideoSource");
+                        videoSource = bvsClass.getConstructor(java.util.UUID.class).newInstance(broadcastUUID);
+                    } catch (Throwable ignored) {}
+                }
+                if (videoSource == null && !currentCassette.isEmpty()) {
+                    Class<?> videoSourceClass = Class.forName("net.mehvahdjukaar.vista.client.video_source.IVideoSource");
+                    java.lang.reflect.Method createMethod = videoSourceClass.getMethod("create", net.minecraft.world.item.ItemStack.class);
+                    videoSource = createMethod.invoke(null, currentCassette);
+                }
                 if (videoSource != null) {
                     entry = new CacheEntry(currentCassette.copy(), videoSource);
-                    SOURCE_CACHE.put(pos, entry);
+                    SOURCE_CACHE.put(key, entry);
                 } else {
                     return null;
                 }
@@ -250,16 +310,17 @@ public class CameraFeedRenderer {
         JsonArray subGizmos = obj.has("gizmos") && obj.get("gizmos").isJsonArray()
                 ? obj.get("gizmos").getAsJsonArray() : new JsonArray();
 
+        float partialTick = Minecraft.getInstance().gameRenderer.getMainCamera().getPartialTickTime();
         Vec3 camPos;
         try {
-            camPos = (Vec3) viewFinder.getClass().getMethod("getGlobalPosition").invoke(viewFinder);
+            camPos = (Vec3) com.radiologistics.create.compat.ReflectionCompat.invokePartialTickGetter(viewFinder, "getGlobalPosition", partialTick);
         } catch (Exception e) {
             return;
         }
 
         org.joml.Quaternionf camRot;
         try {
-            camRot = (org.joml.Quaternionf) viewFinder.getClass().getMethod("getWorldOrientation").invoke(viewFinder);
+            camRot = new org.joml.Quaternionf((org.joml.Quaternionf) com.radiologistics.create.compat.ReflectionCompat.invokePartialTickGetter(viewFinder, "getWorldOrientation", partialTick));
         } catch (Exception e) {
             return;
         }

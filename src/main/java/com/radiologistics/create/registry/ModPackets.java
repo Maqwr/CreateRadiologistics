@@ -26,6 +26,12 @@ public class ModPackets {
             PacketHandler.Server::handleAudioFinished
         );
 
+        registrar.playToServer(
+            AudioDurationPacket.TYPE,
+            AudioDurationPacket.STREAM_CODEC,
+            PacketHandler.Server::handleAudioDuration
+        );
+
         registrar.playToClient(
             OpenTransmitterScreenPacket.TYPE,
             OpenTransmitterScreenPacket.STREAM_CODEC,

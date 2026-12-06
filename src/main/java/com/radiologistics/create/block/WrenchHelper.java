@@ -55,6 +55,10 @@ public class WrenchHelper {
             Direction next = getNextFacing(current);
             level.setBlock(pos, state.setValue(BlockStateProperties.FACING, next), 3);
             level.playSound(null, pos, SoundEvents.ITEM_FRAME_ROTATE_ITEM, SoundSource.BLOCKS, 1.0f, 1.0f);
+        } else if (state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
+            Direction next = state.getValue(BlockStateProperties.HORIZONTAL_FACING).getClockWise();
+            level.setBlock(pos, state.setValue(BlockStateProperties.HORIZONTAL_FACING, next), 3);
+            level.playSound(null, pos, SoundEvents.ITEM_FRAME_ROTATE_ITEM, SoundSource.BLOCKS, 1.0f, 1.0f);
         }
     }
 

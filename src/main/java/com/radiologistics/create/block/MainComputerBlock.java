@@ -61,6 +61,11 @@ public class MainComputerBlock extends Block implements EntityBlock, com.simibub
         return id.getNamespace().equals("vista");
     }
 
+    private static boolean isDisplayLinkItem(net.minecraft.world.item.Item item) {
+        net.minecraft.resources.ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
+        return id.getNamespace().equals("create") && id.getPath().equals("display_link");
+    }
+
     private boolean isModuleItem(net.minecraft.world.item.ItemStack stack) {
         if (stack.isEmpty()) return false;
         var item = stack.getItem();
@@ -72,7 +77,9 @@ public class MainComputerBlock extends Block implements EntityBlock, com.simibub
             || item == com.radiologistics.create.registry.ModItems.AUDIO_MODULE.get()
             || item == com.radiologistics.create.registry.ModItems.TRANSPARENT_SCREEN.get()
             || item == com.radiologistics.create.registry.ModItems.SERVO_MOTOR.get()
-            || isNetworkFiltererItem(item);
+            || item == com.radiologistics.create.registry.ModItems.SERVO_BEARING.get()
+            || isNetworkFiltererItem(item)
+            || isDisplayLinkItem(item);
     }
 
     @Override
@@ -120,6 +127,9 @@ public class MainComputerBlock extends Block implements EntityBlock, com.simibub
         if (stack.getItem() == com.radiologistics.create.registry.ModItems.WIRE.get()) {
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
+        if (isDisplayLinkItem(stack.getItem()) && stack.has(com.simibubi.create.AllDataComponents.CLICK_TO_LINK_DATA)) {
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        }
         if (isModuleItem(stack)) {
             if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
                 com.radiologistics.create.network.PlayerLinkManager.setPendingLink(serverPlayer, pos);
@@ -143,6 +153,7 @@ public class MainComputerBlock extends Block implements EntityBlock, com.simibub
         if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof MainComputerBlockEntity computer) {
+                computer.evaluateGraph();
                 net.minecraft.nbt.CompoundTag nbt = computer.getGraph().toNBT();
                 net.minecraft.nbt.ListTag modulesList = new net.minecraft.nbt.ListTag();
                 for (String type : computer.getConnectedModuleTypes()) {
@@ -150,6 +161,16 @@ public class MainComputerBlock extends Block implements EntityBlock, com.simibub
                 }
                 nbt.put("connectedModules", modulesList);
                 nbt.putInt("jammerCount", computer.getJammers().size());
+                
+                net.minecraft.nbt.CompoundTag dlTextsTag = new net.minecraft.nbt.CompoundTag();
+                for (int i = 0; i < 64; i++) {
+                    String t = computer.getDisplayLinkText(i);
+                    if (t != null && !t.isEmpty()) {
+                        dlTextsTag.putString(String.valueOf(i), t);
+                    }
+                }
+                nbt.put("displayLinkTexts", dlTextsTag);
+                nbt.putString("displayLinkText", computer.getDisplayLinkText(0));
 
                 PacketDistributor.sendToPlayer(serverPlayer, new OpenComputerScreenPacket(pos, nbt));
             }

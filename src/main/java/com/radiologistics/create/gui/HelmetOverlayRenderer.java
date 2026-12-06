@@ -18,6 +18,10 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.blaze3d.vertex.PoseStack;
+import org.joml.Matrix4f;
+import org.joml.Vector4f;
+import java.lang.reflect.Method;
 import java.util.Locale;
 
 @EventBusSubscriber(modid = "radiologistics", bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
@@ -77,6 +81,7 @@ public class HelmetOverlayRenderer {
 
             Font font = mc.font;
 
+            float partialTicks = event.getPartialTick() != null ? event.getPartialTick().getGameTimeDeltaPartialTick(false) : 0.0f;
             java.util.List<JsonObject> sorted = sortGizmos(arr);
             for (JsonObject obj : sorted) {
                 String type = obj.has("type") ? obj.get("type").getAsString() : "2d";
@@ -84,10 +89,12 @@ public class HelmetOverlayRenderer {
                 if (type.equals("2d")) {
                     render2D(g, font, obj, -1000000.0, 1000000.0, -1000000.0, 1000000.0, net.minecraft.client.renderer.RenderType.gui());
                 } else if (type.equals("3d")) {
-                    render3D(g, font, obj, screenW, screenH);
+                    render3D(g, font, obj, screenW, screenH, partialTicks);
                 } else if (type.equals("camera_feed")) {
+                    g.flush();
                     String cacheKey = "radiologistics_helmet_feed";
                     CameraFeedRenderer.render(obj, g.pose(), g.bufferSource(), cacheKey, 0xF000F0, -1000000.0f, 1000000.0f, -1000000.0f, 1000000.0f);
+                    g.flush();
                 }
             }
         } catch (Exception ignored) {}
@@ -117,31 +124,46 @@ public class HelmetOverlayRenderer {
         String text = obj.has("text") ? obj.get("text").getAsString() : "";
         int outline = obj.has("outline") ? obj.get("outline").getAsInt() : 100;
 
+        double rot = obj.has("rot") ? obj.get("rot").getAsDouble() : (obj.has("rotation") ? obj.get("rotation").getAsDouble() : 0);
+        double ox = obj.has("ox") ? obj.get("ox").getAsDouble() : (obj.has("offset_x") ? obj.get("offset_x").getAsDouble() : 0);
+        double oy = obj.has("oy") ? obj.get("oy").getAsDouble() : (obj.has("offset_y") ? obj.get("offset_y").getAsDouble() : 0);
+
+        x += ox;
+        y += oy;
+
         int col = parseColor(colorStr, 0xFF00FFFF);
 
-        if (shape.equals("rect")) {
-            int ix = (int) (x - w / 2.0);
-            int iy = (int) (y - h / 2.0);
-            int iw = (int) w;
-            int ih = (int) h;
-            if (iw > 0 && ih > 0) {
-                if (outline < 100) {
-                    int thickness = Math.min(Math.min(iw / 2, ih / 2), Math.max(1, outline));
-                    fillClamped(g, ix, iy, ix + iw, iy + thickness, col, minX, maxX, minY, maxY, renderType);
-                    fillClamped(g, ix, iy + ih - thickness, ix + iw, iy + ih, col, minX, maxX, minY, maxY, renderType);
-                    fillClamped(g, ix, iy + thickness, ix + thickness, iy + ih - thickness, col, minX, maxX, minY, maxY, renderType);
-                    fillClamped(g, ix + iw - thickness, iy + thickness, ix + iw, iy + ih - thickness, col, minX, maxX, minY, maxY, renderType);
-                } else {
-                    fillClamped(g, ix, iy, ix + iw, iy + ih, col, minX, maxX, minY, maxY, renderType);
-                }
-            }
-        } else if (shape.equals("circle")) {
-            drawCircle(g, (int)x, (int)y, (int)(w / 2.0), col, outline, minX, maxX, minY, maxY, renderType);
-        } else if (shape.equals("line")) {
+        boolean rotated = (rot != 0.0);
+        if (rotated) {
+            g.pose().pushPose();
+            g.pose().translate(x, y, 0);
+            g.pose().mulPose(com.mojang.math.Axis.ZP.rotationDegrees((float) rot));
+            g.pose().translate(-x, -y, 0);
+        }
 
-            double x2 = obj.has("x2") ? obj.get("x2").getAsDouble() : (x + w);
-            double y2 = obj.has("y2") ? obj.get("y2").getAsDouble() : (y + h);
-            drawLine(g, (int)x, (int)y, (int)x2, (int)y2, col, minX, maxX, minY, maxY, renderType);
+        try {
+            if (shape.equals("rect")) {
+                int ix = (int) (x - w / 2.0);
+                int iy = (int) (y - h / 2.0);
+                int iw = (int) w;
+                int ih = (int) h;
+                if (iw > 0 && ih > 0) {
+                    if (outline < 100) {
+                        int thickness = Math.min(Math.min(iw / 2, ih / 2), Math.max(1, outline));
+                        fillClamped(g, ix, iy, ix + iw, iy + thickness, col, minX, maxX, minY, maxY, renderType);
+                        fillClamped(g, ix, iy + ih - thickness, ix + iw, iy + ih, col, minX, maxX, minY, maxY, renderType);
+                        fillClamped(g, ix, iy + thickness, ix + thickness, iy + ih - thickness, col, minX, maxX, minY, maxY, renderType);
+                        fillClamped(g, ix + iw - thickness, iy + thickness, ix + iw, iy + ih - thickness, col, minX, maxX, minY, maxY, renderType);
+                    } else {
+                        fillClamped(g, ix, iy, ix + iw, iy + ih, col, minX, maxX, minY, maxY, renderType);
+                    }
+                }
+            } else if (shape.equals("circle")) {
+                drawCircle(g, (int)x, (int)y, (int)(w / 2.0), col, outline, minX, maxX, minY, maxY, renderType);
+            } else if (shape.equals("line")) {
+                double x2 = obj.has("x2") ? (obj.get("x2").getAsDouble() + ox) : (x + w);
+                double y2 = obj.has("y2") ? (obj.get("y2").getAsDouble() + oy) : (y + h);
+                drawLine(g, (int)x, (int)y, (int)x2, (int)y2, col, minX, maxX, minY, maxY, renderType);
         } else if (shape.equals("text")) {
             float scale = 1.0f;
             if (obj.has("scale")) {
@@ -195,9 +217,59 @@ public class HelmetOverlayRenderer {
                 }
             }
         }
+        } finally {
+            if (rotated) {
+                g.pose().popPose();
+            }
+        }
+    }
+
+    private static Method getFovMethod = null;
+    private static Method bobHurtMethod = null;
+    private static Method bobViewMethod = null;
+    private static boolean reflectionInitialized = false;
+
+    private static void initReflection() {
+        if (reflectionInitialized) return;
+        reflectionInitialized = true;
+        try {
+            for (Method m : net.minecraft.client.renderer.GameRenderer.class.getDeclaredMethods()) {
+                Class<?>[] p = m.getParameterTypes();
+                if (m.getReturnType() == double.class && p.length == 3 && p[1] == float.class && p[2] == boolean.class) {
+                    m.setAccessible(true);
+                    getFovMethod = m;
+                } else if (m.getReturnType() == void.class && p.length == 2 && p[0] == PoseStack.class && p[1] == float.class) {
+                    if (m.getName().toLowerCase().contains("bob")) {
+                        m.setAccessible(true);
+                        bobViewMethod = m;
+                    } else if (m.getName().toLowerCase().contains("hurt")) {
+                        m.setAccessible(true);
+                        bobHurtMethod = m;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    public static double getActiveFov(Minecraft mc, net.minecraft.client.Camera camera, float partialTicks) {
+        initReflection();
+        if (getFovMethod != null) {
+            try {
+                return (double) getFovMethod.invoke(mc.gameRenderer, camera, partialTicks, true);
+            } catch (Throwable ignored) {}
+        }
+        double baseFov = mc.options.fov().get();
+        if (mc.player != null) {
+            baseFov *= mc.player.getFieldOfViewModifier();
+        }
+        return baseFov;
     }
 
     public static void render3D(GuiGraphics g, Font font, JsonObject obj, double screenW, double screenH) {
+        render3D(g, font, obj, screenW, screenH, 0.0f);
+    }
+
+    public static void render3D(GuiGraphics g, Font font, JsonObject obj, double screenW, double screenH, float partialTicks) {
         double worldX = obj.has("x") ? obj.get("x").getAsDouble() : 0;
         double worldY = obj.has("y") ? obj.get("y").getAsDouble() : 0;
         double worldZ = obj.has("z") ? obj.get("z").getAsDouble() : 0;
@@ -217,13 +289,38 @@ public class HelmetOverlayRenderer {
         target.rotate(conjugate);
 
         if (target.z < 0) {
-            double fovRad = Math.toRadians(mc.options.fov().get());
+            double fov = getActiveFov(mc, camera, partialTicks);
+            Matrix4f projMatrix = mc.gameRenderer.getProjectionMatrix(fov);
+
+            PoseStack bobStack = new PoseStack();
+            initReflection();
+            if (bobHurtMethod != null) {
+                try {
+                    bobHurtMethod.invoke(mc.gameRenderer, bobStack, camera.getPartialTickTime());
+                } catch (Throwable ignored) {}
+            }
+            if (mc.options.bobView().get() && bobViewMethod != null) {
+                try {
+                    bobViewMethod.invoke(mc.gameRenderer, bobStack, camera.getPartialTickTime());
+                } catch (Throwable ignored) {}
+            }
+            projMatrix.mul(bobStack.last().pose());
+
+            Vector4f clip = new Vector4f(target.x, target.y, target.z, 1.0f);
+            projMatrix.transform(clip);
+
+            if (clip.w <= 0.0001f) return;
+
+            float ndcX = clip.x / clip.w;
+            float ndcY = clip.y / clip.w;
+
+            double screenX = (screenW / 2.0) + (ndcX * (screenW / 2.0));
+            double screenY = (screenH / 2.0) - (ndcY * (screenH / 2.0));
+
+            double fovRad = Math.toRadians(fov);
             double scale = (screenH / 2.0) / Math.tan(fovRad / 2.0);
 
             double dist = -target.z;
-            double screenX = (screenW / 2.0) + (target.x / dist) * scale;
-            double screenY = (screenH / 2.0) - (target.y / dist) * scale;
-
             double billboardSize = scale / dist;
             billboardSize = Math.min(screenH * 0.5, billboardSize);
 
@@ -244,7 +341,6 @@ public class HelmetOverlayRenderer {
 
             g.pose().popPose();
         }
-
     }
 
     public static int parseColor(String colorStr, int defaultCol) {

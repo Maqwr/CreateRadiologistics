@@ -1,5 +1,6 @@
 package com.radiologistics.create.node;
 
+import com.radiologistics.create.node.nodes.GyroscopeNode;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -47,15 +48,26 @@ public class NodeGraph {
         return links;
     }
 
-    public void addLink(String fromNode, String fromPort, String toNode, String toPort) {
+    private String canonicalizePort(String nodeId, String port, boolean isOutput) {
+        if (port == null || !isOutput) return port;
+        AlgoNode node = nodes.get(nodeId);
+        if (node instanceof GyroscopeNode) {
+            return GyroscopeNode.canonicalizePort(port);
+        }
+        return port;
+    }
 
+    public void addLink(String fromNode, String fromPort, String toNode, String toPort) {
+        String resolvedFromPort = canonicalizePort(fromNode, fromPort, true);
         links.removeIf(link -> link.toNode().equals(toNode) && link.toPort().equals(toPort));
-        links.add(new NodeLink(fromNode, fromPort, toNode, toPort));
+        links.add(new NodeLink(fromNode, resolvedFromPort, toNode, toPort));
     }
 
     public void removeLink(String fromNode, String fromPort, String toNode, String toPort) {
-        links.removeIf(link -> link.fromNode().equals(fromNode) && link.fromPort().equals(fromPort) &&
-                               link.toNode().equals(toNode) && link.toPort().equals(toPort));
+        String resolvedFromPort = canonicalizePort(fromNode, fromPort, true);
+        links.removeIf(link -> link.fromNode().equals(fromNode)
+                && canonicalizePort(link.fromNode(), link.fromPort(), true).equals(resolvedFromPort)
+                && link.toNode().equals(toNode) && link.toPort().equals(toPort));
     }
 
     public void clear() {
@@ -63,15 +75,37 @@ public class NodeGraph {
         links.clear();
         variables.clear();
         variableTypes.clear();
+        tickSnapshot.clear();
+        snapshotValid = false;
     }
 
     private final Map<String, Map<String, Object>> evalCache = new HashMap<>();
     private final Set<String> visiting = new HashSet<>();
     private final Map<String, Object> variables = new HashMap<>();
     private final Map<String, String> variableTypes = new HashMap<>();
+    private final Map<String, Object> tickSnapshot = new HashMap<>();
+    private boolean snapshotValid = false;
+    private long snapshotTick = Long.MIN_VALUE;
 
     public Map<String, Object> getVariables() {
         return variables;
+    }
+
+    public Object readVariable(String name, Object fallback) {
+        Object value = (snapshotValid ? tickSnapshot : variables).get(name);
+        return value != null ? value : fallback;
+    }
+
+    private void snapshotVariables(EvaluationContext context) {
+        net.minecraft.world.level.Level level = context != null ? context.getLevel() : null;
+        if (level != null) {
+            long tick = level.getGameTime();
+            if (snapshotValid && tick == snapshotTick) return;
+            snapshotTick = tick;
+        }
+        tickSnapshot.clear();
+        tickSnapshot.putAll(variables);
+        snapshotValid = true;
     }
 
     public Map<String, String> getVariableTypes() {
@@ -81,6 +115,7 @@ public class NodeGraph {
     public void evaluate(EvaluationContext context) {
         evalCache.clear();
         visiting.clear();
+        snapshotVariables(context);
 
         for (AlgoNode node : nodes.values()) {
             if (node.getType().equals("redstone_output") || node.getType().equals("set_variable")
@@ -89,10 +124,12 @@ public class NodeGraph {
                     || node.getType().equals("text_viewer") || node.getType().equals("jammer")
                     || node.getType().equals("helmet_screen") || node.getType().equals("screen")
                     || node.getType().equals("set_list") || node.getType().equals("camera_screen")
-                    || node.getType().equals("servo_control")
+                    || node.getType().equals("servo_rotation") || node.getType().equals("servo_control")
                     || node.getType().equals("display_board") || node.getType().equals("camera")
                     || node.getType().equals("display_link") || node.getType().equals("gizmos_view")
-                    || node.getType().equals("audio_play")) {
+                    || node.getType().equals("audio_play") || node.getType().equals("helmet_audioset")
+                    || node.getType().equals("helmet_audio") || node.getType().equals("servo_bearing")
+                    || node.getType().equals("servo_angle")) {
                 visiting.add(node.getId());
 
                 Map<String, Object> inputValues = new HashMap<>();
@@ -148,9 +185,16 @@ public class NodeGraph {
         }
 
         String sourceNodeId = connection.fromNode();
-        String sourcePort = connection.fromPort();
+        String sourcePort = canonicalizePort(sourceNodeId, connection.fromPort(), true);
 
         if (visiting.contains(sourceNodeId)) {
+            if (evalCache.containsKey(sourceNodeId) && evalCache.get(sourceNodeId).containsKey(sourcePort)) {
+                return evalCache.get(sourceNodeId).get(sourcePort);
+            }
+            AlgoNode sourceNode = nodes.get(sourceNodeId);
+            if (sourceNode != null) {
+                return sourceNode.evaluate(sourcePort, Collections.emptyMap(), context);
+            }
             return "";
         }
 
@@ -221,7 +265,12 @@ public class NodeGraph {
         ListTag linksList = tag.getList("links", 10);
         for (int i = 0; i < linksList.size(); i++) {
             NodeLink link = NodeLink.fromNBT(linksList.getCompound(i));
-            links.add(link);
+            links.add(new NodeLink(
+                link.fromNode(),
+                canonicalizePort(link.fromNode(), link.fromPort(), true),
+                link.toNode(),
+                link.toPort()
+            ));
         }
 
         if (tag.contains("variables")) {
@@ -267,7 +316,7 @@ public class NodeGraph {
             String newFrom = idMap.getOrDefault(oldFrom, oldFrom);
             String newTo = idMap.getOrDefault(oldTo, oldTo);
 
-            links.add(new NodeLink(newFrom, fromPort, newTo, toPort));
+            links.add(new NodeLink(newFrom, canonicalizePort(newFrom, fromPort, true), newTo, toPort));
         }
 
         if (tag.contains("variables")) {

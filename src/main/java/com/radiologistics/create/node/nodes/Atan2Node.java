@@ -1,6 +1,7 @@
 package com.radiologistics.create.node.nodes;
 
 import com.radiologistics.create.node.AlgoNode;
+import com.radiologistics.create.node.AngleMath;
 import com.radiologistics.create.node.EvaluationContext;
 import net.minecraft.nbt.CompoundTag;
 
@@ -26,18 +27,11 @@ public class Atan2Node extends AlgoNode {
     @Override
     public void loadProperties(CompoundTag tag) {}
 
-    private double toDouble(Object v) {
-        if (v == null) return 0;
-        if (v instanceof Number n) return n.doubleValue();
-        try { return Double.parseDouble(String.valueOf(v).trim()); } catch (NumberFormatException e) { return 0; }
-    }
-
     @Override
     public Object evaluate(String outputPort, Map<String, Object> inputValues, EvaluationContext context) {
-        double result = Math.toDegrees(Math.atan2(toDouble(inputValues.get("y")), toDouble(inputValues.get("x"))));
-        if (result == Math.floor(result) && !Double.isInfinite(result)) {
-            return (long) result;
-        }
-        return result;
+        Map<String, Object> inputs = inputValues != null ? inputValues : Collections.emptyMap();
+        double y = AngleMath.toDouble(inputs.get("y"));
+        double x = AngleMath.toDouble(inputs.get("x"));
+        return AngleMath.number(AngleMath.atan2Deg(y, x));
     }
 }

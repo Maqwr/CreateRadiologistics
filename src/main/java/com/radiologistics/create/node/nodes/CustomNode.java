@@ -16,7 +16,7 @@ public class CustomNode extends AlgoNode {
     private final List<String> outputs = new ArrayList<>(List.of("sum", "diff"));
     private String codeScript = DEFAULT_SCRIPT;
 
-    private transient Map<String, Double> lastExecutionResults = null;
+    private transient Map<String, Object> lastExecutionResults = null;
     private transient long lastExecutionTime = -1;
 
     public CustomNode(String id, double x, double y) {
@@ -146,12 +146,25 @@ public class CustomNode extends AlgoNode {
 
     @Override
     public Object evaluate(String outputPort, Map<String, Object> inputValues, EvaluationContext context) {
-        long now = context.getLevel().getGameTime();
-        if (lastExecutionResults == null || lastExecutionTime != now) {
-            Map<String, Double> vars = new HashMap<>();
+        long now = (context != null && context.getLevel() != null) ? context.getLevel().getGameTime() : -1;
+        if (lastExecutionResults == null || lastExecutionTime != now || now == -1) {
+            Map<String, Object> vars = new HashMap<>();
 
             for (String inName : inputs) {
-                vars.put(inName, toDouble(inputValues.get(inName)));
+                Object inVal = (inputValues != null) ? inputValues.get(inName) : null;
+                if (inVal == null) {
+                    vars.put(inName, 0.0);
+                } else if (inVal instanceof Number || inVal instanceof Boolean) {
+                    vars.put(inName, inVal);
+                } else {
+                    String strVal = String.valueOf(inVal);
+                    try {
+                        double d = Double.parseDouble(strVal.trim());
+                        vars.put(inName, d);
+                    } catch (NumberFormatException e) {
+                        vars.put(inName, strVal);
+                    }
+                }
             }
 
             try {
@@ -163,10 +176,25 @@ public class CustomNode extends AlgoNode {
             lastExecutionTime = now;
         }
 
-        double val = lastExecutionResults.getOrDefault(outputPort, 0.0);
-        if (val == Math.floor(val) && !Double.isInfinite(val) && !Double.isNaN(val)) {
-            return (long) val;
+        Object val = (lastExecutionResults != null) ? lastExecutionResults.get(outputPort) : null;
+        if (val == null) {
+            return "0";
         }
-        return val;
+        if (val instanceof Double d) {
+            if (d == Math.floor(d) && !Double.isInfinite(d) && !Double.isNaN(d)) {
+                return (long) d.doubleValue();
+            }
+            return d;
+        }
+        if (val instanceof Float f) {
+            if (f == Math.floor(f) && !Float.isInfinite(f) && !Float.isNaN(f)) {
+                return (long) f.floatValue();
+            }
+            return f;
+        }
+        if (val instanceof Number || val instanceof Boolean) {
+            return val;
+        }
+        return val.toString();
     }
 }

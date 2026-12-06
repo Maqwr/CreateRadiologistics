@@ -1,6 +1,7 @@
 package com.radiologistics.create.node.nodes;
 
 import com.radiologistics.create.node.AlgoNode;
+import com.radiologistics.create.node.AngleMath;
 import com.radiologistics.create.node.EvaluationContext;
 import net.minecraft.nbt.CompoundTag;
 import java.util.*;
@@ -25,41 +26,41 @@ public class PosToRotNode extends AlgoNode {
     @Override
     public void loadProperties(CompoundTag tag) {}
 
-    private double toDouble(Object v) {
-        if (v == null) return 0;
-        if (v instanceof Number n) return n.doubleValue();
-        try { return Double.parseDouble(String.valueOf(v).trim()); } catch (NumberFormatException e) { return 0; }
+    private static double getCoord(Map<String, Object> inputs, String primary, String... aliases) {
+        if (inputs.containsKey(primary)) {
+            return AngleMath.toDouble(inputs.get(primary));
+        }
+        for (String alias : aliases) {
+            if (inputs.containsKey(alias)) {
+                return AngleMath.toDouble(inputs.get(alias));
+            }
+        }
+        return 0.0;
+    }
+
+    public static double[] compute(double x, double y, double z, double xEnd, double yEnd, double zEnd) {
+        double dx = xEnd - x;
+        double dy = yEnd - y;
+        double dz = zEnd - z;
+        return new double[]{AngleMath.heading(dx, dz), AngleMath.elevation(dx, dy, dz)};
     }
 
     @Override
     public Object evaluate(String outputPort, Map<String, Object> inputValues, EvaluationContext context) {
-        double x = toDouble(inputValues.get("x"));
-        double y = toDouble(inputValues.get("y"));
-        double z = toDouble(inputValues.get("z"));
-        double xEnd = toDouble(inputValues.get("x_end"));
-        double yEnd = toDouble(inputValues.get("y_end"));
-        double zEnd = toDouble(inputValues.get("z_end"));
+        if (outputPort == null) return 0L;
+        Map<String, Object> inputs = inputValues != null ? inputValues : Collections.emptyMap();
 
-        double dx = xEnd - x;
-        double dy = yEnd - y;
-        double dz = zEnd - z;
+        double[] angles = compute(
+            getCoord(inputs, "x", "x1"),
+            getCoord(inputs, "y", "y1"),
+            getCoord(inputs, "z", "z1"),
+            getCoord(inputs, "x_end", "x2", "target_x"),
+            getCoord(inputs, "y_end", "y2", "target_y"),
+            getCoord(inputs, "z_end", "z2", "target_z"));
 
-        if (outputPort.equals("yaw")) {
-            double yaw = Math.toDegrees(Math.atan2(-dx, dz));
-            yaw = Math.round(yaw * 1000000.0) / 1000000.0;
-            if (yaw == Math.floor(yaw) && !Double.isInfinite(yaw)) {
-                return (long) yaw;
-            }
-            return yaw;
-        } else if (outputPort.equals("pitch")) {
-            double horizontalDistance = Math.sqrt(dx * dx + dz * dz);
-            double pitch = Math.toDegrees(Math.atan2(-dy, horizontalDistance));
-            pitch = Math.round(pitch * 1000000.0) / 1000000.0;
-            if (pitch == Math.floor(pitch) && !Double.isInfinite(pitch)) {
-                return (long) pitch;
-            }
-            return pitch;
-        }
-        return 0.0;
+        String port = outputPort.toLowerCase(Locale.ROOT);
+        if (port.equals("yaw")) return AngleMath.number(angles[0]);
+        if (port.equals("pitch")) return AngleMath.number(angles[1]);
+        return 0L;
     }
 }

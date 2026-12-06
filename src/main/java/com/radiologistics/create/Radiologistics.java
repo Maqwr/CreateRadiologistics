@@ -6,6 +6,7 @@ import com.radiologistics.create.registry.ModBlockEntities;
 import com.radiologistics.create.registry.ModCreativeModeTabs;
 import com.radiologistics.create.registry.ModPackets;
 import com.radiologistics.create.radio.RadioNetworkManager;
+import com.radiologistics.create.item.WireItem;
 
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -43,36 +44,8 @@ public class Radiologistics {
         NeoForge.EVENT_BUS.addListener(this::onServerStopping);
         NeoForge.EVENT_BUS.addListener(this::onServerStopped);
         NeoForge.EVENT_BUS.addListener(this::onBlockPlaced);
-        NeoForge.EVENT_BUS.addListener(this::onBlockRightClicked);
-        NeoForge.EVENT_BUS.addListener(this::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(this::onBlockBreak);
         NeoForge.EVENT_BUS.addListener(this::onLevelLoad);
-    }
-
-    private void onPlayerTick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
-        if (event.getEntity() == null) return;
-        net.minecraft.world.entity.player.Player player = event.getEntity();
-        if (player.level().isClientSide()) return;
-
-        if (player.level().getGameTime() % 20 != 0) return;
-
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            ItemStack stack = player.getInventory().getItem(i);
-            if (stack.getItem() instanceof com.radiologistics.create.item.PilotHelmetItem) {
-                net.minecraft.world.item.component.CustomData customData = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-                if (customData != null) {
-                    CompoundTag tag = customData.copyTag();
-                    if (tag.contains("LinkedComputer")) {
-                        BlockPos linkedPos = BlockPos.of(tag.getLong("LinkedComputer"));
-                        net.minecraft.world.level.block.entity.BlockEntity be = com.radiologistics.create.block.BaseModuleBlock.resolveBlockEntity(player.level(), linkedPos);
-                        if (!(be instanceof com.radiologistics.create.block.MainComputerBlockEntity)) {
-                            CompoundTag newTag = customData.copyTag();
-                            newTag.remove("LinkedComputer");
-                            stack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(newTag));
-                        }
-                    }
-                }
-            }
-        }
     }
 
     private void commonSetup(final net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) {
@@ -143,13 +116,16 @@ public class Radiologistics {
 
     private void onBlockPlaced(net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent event) {
         if (event.getLevel().isClientSide()) return;
+        net.minecraft.world.level.Level level = event.getLevel() instanceof net.minecraft.world.level.Level l ? l : null;
+        if (level == null) return;
+        net.minecraft.core.BlockPos pos = event.getPos();
+        net.minecraft.world.level.block.state.BlockState state = event.getPlacedBlock();
+        net.minecraft.world.level.block.entity.BlockEntity placedBe = level.getBlockEntity(pos);
+
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
-            net.minecraft.world.level.block.state.BlockState state = event.getPlacedBlock();
             if (isNetworkFilterer(state.getBlock())) {
-                net.minecraft.core.BlockPos pos = event.getPos();
                 net.minecraft.core.BlockPos computerPos = com.radiologistics.create.network.PlayerLinkManager.getPendingLink(player.getUUID());
                 if (computerPos != null) {
-                    net.minecraft.world.level.Level level = event.getLevel() instanceof net.minecraft.world.level.Level l ? l : null;
                     net.minecraft.world.level.block.entity.BlockEntity be = com.radiologistics.create.block.MainComputerBlockEntity.resolveBlockEntity(level, computerPos);
                     if (be instanceof com.radiologistics.create.block.MainComputerBlockEntity computer) {
                         net.minecraft.world.phys.Vec3 p1 = com.radiologistics.create.block.MainComputerBlockEntity.getWorldPos(level, pos);
@@ -169,12 +145,61 @@ public class Radiologistics {
                     }
                 }
             }
+
+            net.minecraft.world.level.block.entity.BlockEntity targetDlBe = placedBe != null ? placedBe : level.getBlockEntity(pos);
+            if (state.getBlock() instanceof com.simibubi.create.content.redstone.displayLink.DisplayLinkBlock || targetDlBe instanceof com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity) {
+                if (targetDlBe instanceof com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity dl) {
+                    net.minecraft.core.BlockPos computerPos = com.radiologistics.create.network.PlayerLinkManager.getPendingLink(player.getUUID());
+                    if (computerPos == null) {
+                        for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.values()) {
+                            net.minecraft.core.BlockPos adjPos = pos.relative(dir);
+                            net.minecraft.world.level.block.entity.BlockEntity adjBe = com.radiologistics.create.block.MainComputerBlockEntity.resolveBlockEntity(level, adjPos);
+                            if (adjBe instanceof com.radiologistics.create.block.MainComputerBlockEntity) {
+                                computerPos = adjPos;
+                                break;
+                            }
+                        }
+                    }
+                    if (computerPos != null) {
+                        net.minecraft.world.level.block.entity.BlockEntity be = com.radiologistics.create.block.MainComputerBlockEntity.resolveBlockEntity(level, computerPos);
+                        if (be instanceof com.radiologistics.create.block.MainComputerBlockEntity computer) {
+                            net.minecraft.world.phys.Vec3 p1 = com.radiologistics.create.block.MainComputerBlockEntity.getWorldPos(level, pos);
+                            net.minecraft.world.phys.Vec3 p2 = com.radiologistics.create.block.MainComputerBlockEntity.getWorldPos(level, computerPos);
+                            double distSq = p1.distanceToSqr(p2);
+                            if (distSq <= 100.0) {
+                                dl.target(computerPos);
+                                dl.setChanged();
+                                level.sendBlockUpdated(pos, dl.getBlockState(), dl.getBlockState(), 3);
+                                computer.linkModule("display_link", pos);
+                                com.radiologistics.create.network.PlayerLinkManager.setPendingLink(player, null);
+                                player.displayClientMessage(net.minecraft.network.chat.Component.literal("Module connected").withStyle(net.minecraft.ChatFormatting.GREEN), true);
+                            }
+                        }
+                    }
+                    com.radiologistics.create.block.DisplayLinkHelper.initAndGather(level, dl);
+                }
+            }
+        }
+
+        if (placedBe instanceof com.radiologistics.create.block.MainComputerBlockEntity computer) {
+            for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.values()) {
+                net.minecraft.core.BlockPos adjPos = pos.relative(dir);
+                net.minecraft.world.level.block.entity.BlockEntity adjBe = com.radiologistics.create.block.MainComputerBlockEntity.resolveBlockEntity(level, adjPos);
+                if (adjBe instanceof com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity dl) {
+                    dl.target(pos);
+                    dl.setChanged();
+                    level.sendBlockUpdated(adjPos, dl.getBlockState(), dl.getBlockState(), 3);
+                    computer.linkModule("display_link", adjPos);
+                    com.radiologistics.create.block.DisplayLinkHelper.initAndGather(level, dl);
+                }
+            }
         }
     }
 
     private void onBlockRightClicked(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
         if (event.getLevel().isClientSide()) return;
         if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+            if (player.getItemInHand(event.getHand()).getItem() instanceof WireItem) return;
             net.minecraft.world.level.block.state.BlockState state = event.getLevel().getBlockState(event.getPos());
             if (isNetworkFilterer(state.getBlock())) {
                 net.minecraft.core.BlockPos pos = event.getPos();
@@ -199,6 +224,86 @@ public class Radiologistics {
                                 player.displayClientMessage(net.minecraft.network.chat.Component.literal("module already connected").withStyle(net.minecraft.ChatFormatting.RED), true);
                             }
                         }
+                    }
+                }
+            }
+
+            net.minecraft.world.level.block.entity.BlockEntity targetBe = event.getLevel().getBlockEntity(event.getPos());
+            if (targetBe instanceof com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity dl) {
+                net.minecraft.core.BlockPos computerPos = com.radiologistics.create.network.PlayerLinkManager.getPendingLink(player.getUUID());
+                if (computerPos != null) {
+                    net.minecraft.world.level.Level level = event.getLevel() instanceof net.minecraft.world.level.Level l ? l : null;
+                    net.minecraft.world.level.block.entity.BlockEntity be = com.radiologistics.create.block.MainComputerBlockEntity.resolveBlockEntity(level, computerPos);
+                    if (be instanceof com.radiologistics.create.block.MainComputerBlockEntity computer) {
+                        net.minecraft.world.phys.Vec3 p1 = com.radiologistics.create.block.MainComputerBlockEntity.getWorldPos(level, event.getPos());
+                        net.minecraft.world.phys.Vec3 p2 = com.radiologistics.create.block.MainComputerBlockEntity.getWorldPos(level, computerPos);
+                        double distSq = p1.distanceToSqr(p2);
+                        if (distSq > 100.0) {
+                            player.displayClientMessage(net.minecraft.network.chat.Component.literal("too far").withStyle(net.minecraft.ChatFormatting.RED), true);
+                        } else {
+                            dl.target(computerPos);
+                            dl.setChanged();
+                            level.sendBlockUpdated(event.getPos(), dl.getBlockState(), dl.getBlockState(), 3);
+                            computer.linkModule("display_link", event.getPos());
+                            com.radiologistics.create.block.DisplayLinkHelper.initAndGather(level, dl);
+                            player.displayClientMessage(net.minecraft.network.chat.Component.literal("Module connected").withStyle(net.minecraft.ChatFormatting.GREEN), true);
+                            com.radiologistics.create.network.PlayerLinkManager.setPendingLink(player, null);
+                            event.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+                            event.setCanceled(true);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private void onBlockBreak(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent event) {
+        if (event.getLevel().isClientSide()) return;
+        net.minecraft.world.level.Level level = event.getLevel() instanceof net.minecraft.world.level.Level l ? l : null;
+        if (level == null) return;
+        net.minecraft.core.BlockPos pos = event.getPos();
+        net.minecraft.world.level.block.entity.BlockEntity be = level.getBlockEntity(pos);
+
+        if (be instanceof com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity dl) {
+            net.minecraft.core.BlockPos targetPos = dl.getTargetPosition();
+            if (targetPos != null && level.isLoaded(targetPos)) {
+                net.minecraft.world.level.block.entity.BlockEntity targetBe = com.radiologistics.create.block.MainComputerBlockEntity.resolveBlockEntity(level, targetPos);
+                if (targetBe instanceof com.radiologistics.create.block.MainComputerBlockEntity computer) {
+                    computer.unlinkModule("display_link", pos);
+                }
+            }
+            for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.values()) {
+                net.minecraft.core.BlockPos adj = pos.relative(dir);
+                if (level.isLoaded(adj)) {
+                    net.minecraft.world.level.block.entity.BlockEntity adjBe = com.radiologistics.create.block.MainComputerBlockEntity.resolveBlockEntity(level, adj);
+                    if (adjBe instanceof com.radiologistics.create.block.MainComputerBlockEntity computer) {
+                        computer.unlinkModule("display_link", pos);
+                    }
+                }
+            }
+        }
+
+        for (com.radiologistics.create.block.MainComputerBlockEntity computer : com.radiologistics.create.radio.RadioNetworkManager.activeComputers) {
+            if (computer.getLevel() != level) continue;
+            for (java.util.Map.Entry<String, net.minecraft.core.BlockPos> entry : new java.util.ArrayList<>(computer.getLinkedModules().entrySet())) {
+                if (entry.getValue().equals(pos)) {
+                    String key = entry.getKey();
+                    if (key.startsWith("cannon_mount_") || key.equals("cannon_mount")) {
+                        computer.unlinkModule("cannon_mount", pos);
+                    } else if (key.startsWith("servo_bearing_") || key.equals("servo_bearing")) {
+                        computer.unlinkModule("servo_bearing", pos);
+                    } else if (key.startsWith("servo_motor_") || key.equals("servo_motor")) {
+                        computer.unlinkModule("servo_motor", pos);
+                    } else if (key.startsWith("camera_") || key.equals("camera")) {
+                        computer.unlinkModule("camera", pos);
+                    } else if (key.startsWith("jammer_") || key.equals("jammer")) {
+                        computer.unlinkModule("jammer", pos);
+                    } else if (key.startsWith("display_link_") || key.equals("display_link")) {
+                        computer.unlinkModule("display_link", pos);
+                    } else if (key.startsWith("display_board_")) {
+                        computer.unlinkDisplayBoard(pos);
+                    } else {
+                        computer.unlinkModule(key);
                     }
                 }
             }

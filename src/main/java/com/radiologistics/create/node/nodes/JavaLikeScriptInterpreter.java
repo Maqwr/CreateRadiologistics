@@ -5,13 +5,13 @@ import java.util.*;
 public class JavaLikeScriptInterpreter {
 
     public interface Stmt {
-        void execute(Map<String, Double> vars);
+        void execute(Map<String, Object> vars);
     }
 
     public static class BlockStmt implements Stmt {
         public final List<Stmt> statements = new ArrayList<>();
         @Override
-        public void execute(Map<String, Double> vars) {
+        public void execute(Map<String, Object> vars) {
             for (Stmt stmt : statements) {
                 stmt.execute(vars);
             }
@@ -30,9 +30,9 @@ public class JavaLikeScriptInterpreter {
         }
 
         @Override
-        public void execute(Map<String, Double> vars) {
-            double cond = ExpressionEvaluator.evaluate(conditionExpr, vars);
-            if (cond != 0.0) {
+        public void execute(Map<String, Object> vars) {
+            Object cond = ExpressionEvaluator.evaluate(conditionExpr, vars);
+            if (ExpressionEvaluator.isTruthy(cond)) {
                 thenBranch.execute(vars);
             } else if (elseBranch != null) {
                 elseBranch.execute(vars);
@@ -50,8 +50,8 @@ public class JavaLikeScriptInterpreter {
         }
 
         @Override
-        public void execute(Map<String, Double> vars) {
-            double val = ExpressionEvaluator.evaluate(expr, vars);
+        public void execute(Map<String, Object> vars) {
+            Object val = ExpressionEvaluator.evaluate(expr, vars);
             vars.put(varName, val);
         }
     }
@@ -86,6 +86,29 @@ public class JavaLikeScriptInterpreter {
                 i += 2;
                 continue;
             }
+            if (c == '"' || c == '\'') {
+                char quote = c;
+                StringBuilder sb = new StringBuilder();
+                sb.append(quote);
+                i++;
+                while (i < len) {
+                    char ch2 = code.charAt(i);
+                    if (ch2 == '\\' && i + 1 < len) {
+                        sb.append(ch2);
+                        sb.append(code.charAt(i + 1));
+                        i += 2;
+                    } else if (ch2 == quote) {
+                        sb.append(ch2);
+                        i++;
+                        break;
+                    } else {
+                        sb.append(ch2);
+                        i++;
+                    }
+                }
+                tokens.add(sb.toString());
+                continue;
+            }
             if (i + 1 < len) {
                 String op2 = code.substring(i, i + 2);
                 if (op2.equals("==") || op2.equals("!=") || op2.equals("<=") || op2.equals(">=") || op2.equals("&&") || op2.equals("||")) {
@@ -94,7 +117,7 @@ public class JavaLikeScriptInterpreter {
                     continue;
                 }
             }
-            if (c == '{' || c == '}' || c == '(' || c == ')' || c == ';' || c == '=' || c == '<' || c == '>' || c == '+' || c == '-' || c == '*' || c == '/' || c == '%' || c == ',' || c == '!') {
+            if (c == '{' || c == '}' || c == '(' || c == ')' || c == ';' || c == '=' || c == '<' || c == '>' || c == '+' || c == '-' || c == '*' || c == '/' || c == '%' || c == ',' || c == '!' || c == '^') {
                 tokens.add(String.valueOf(c));
                 i++;
                 continue;
@@ -180,7 +203,10 @@ public class JavaLikeScriptInterpreter {
             return new IfStmt(condExpr, thenBranch, elseBranch);
         }
 
-        if (tok.equals("double") || tok.equals("int") || tok.equals("var") || tok.equals("float")) {
+        String lower = tok.toLowerCase(Locale.ROOT);
+        if (lower.equals("double") || lower.equals("int") || lower.equals("var") ||
+            lower.equals("float") || lower.equals("string") || lower.equals("boolean") ||
+            lower.equals("bool") || lower.equals("object")) {
             index[0]++;
             if (index[0] >= tokens.size()) return null;
             tok = tokens.get(index[0]);

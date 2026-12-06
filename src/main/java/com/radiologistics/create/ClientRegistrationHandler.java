@@ -21,6 +21,7 @@ public class ClientRegistrationHandler {
         event.registerBlockEntityRenderer(ModBlockEntities.TRANSPARENT_SCREEN.get(), com.radiologistics.create.block.ScreenBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SERVO_MOTOR.get(), com.radiologistics.create.block.ServoMotorRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SMART_OPTICAL_SENSOR.get(), com.radiologistics.create.block.SmartOpticalSensorRenderer::new);
+        com.radiologistics.create.compat.SimulatedClientCompat.registerRenderers(event);
     }
 
     @SubscribeEvent
@@ -34,5 +35,8 @@ public class ClientRegistrationHandler {
     public static void clientSetup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
         net.createmod.ponder.foundation.PonderIndex.addPlugin(new com.radiologistics.create.ponder.RadiologisticsPonderPlugin());
         com.radiologistics.create.compat.VistaIntegrationHelper.disableVistaDebugLines();
+        event.enqueueWork(() -> {
+            com.radiologistics.create.compat.SimulatedClientCompat.setupFlywheel();
+        });
     }
 }

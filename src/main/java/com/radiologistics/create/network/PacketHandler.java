@@ -14,7 +14,7 @@ public class PacketHandler {
             context.enqueueWork(() -> {
                 if (context.player() != null) {
                     BlockPos pos = payload.pos();
-                    BlockEntity be = context.player().level().getBlockEntity(pos);
+                    BlockEntity be = MainComputerBlockEntity.resolveBlockEntity(context.player().level(), pos);
                     if (be instanceof MainComputerBlockEntity computer) {
                         computer.getGraph().loadNBT(payload.graphNBT());
                         computer.updateListeners();
@@ -52,10 +52,28 @@ public class PacketHandler {
                     BlockPos pos = payload.pos();
                     net.minecraft.world.level.Level level = context.player().level();
                     com.radiologistics.create.node.nodes.AudioPlayNode.recordFinished(pos, level.getGameTime());
+                    com.radiologistics.create.node.nodes.HelmetAudiosetNode.recordFinished(pos, level.getGameTime());
 
                     for (com.radiologistics.create.block.MainComputerBlockEntity computer : com.radiologistics.create.radio.RadioNetworkManager.activeComputers) {
                         if (computer.getLevel() == level) {
-                            if (pos.equals(computer.getModulePos("audio")) || pos.equals(computer.getBlockPos())) {
+                            if (pos.equals(computer.getModulePos("audio")) || pos.equals(computer.getBlockPos()) || pos.equals(computer.getBlockPos().offset(0, 5000, 0))) {
+                                computer.evaluateGraph();
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        public static void handleAudioDuration(final AudioDurationPacket payload, final IPayloadContext context) {
+            context.enqueueWork(() -> {
+                if (context.player() != null) {
+                    BlockPos pos = payload.pos();
+                    AudioDurationHelper.setDuration(pos, payload.durationSeconds());
+                    net.minecraft.world.level.Level level = context.player().level();
+                    for (com.radiologistics.create.block.MainComputerBlockEntity computer : com.radiologistics.create.radio.RadioNetworkManager.activeComputers) {
+                        if (computer.getLevel() == level) {
+                            if (pos.equals(computer.getModulePos("audio")) || pos.equals(computer.getBlockPos()) || pos.equals(computer.getBlockPos().offset(0, 5000, 0))) {
                                 computer.evaluateGraph();
                             }
                         }

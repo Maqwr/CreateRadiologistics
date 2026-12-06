@@ -19,7 +19,7 @@ public class TransmitterScreen extends Screen {
     private EditBox messageEdit;
 
     public TransmitterScreen(BlockPos pos, String channel, String message, int range) {
-        super(Component.literal("Radio Transmitter Configuration"));
+        super(Component.translatable("gui.radiologistics.transmitter.title"));
         this.pos = pos;
         this.initialChannel = channel;
         this.initialMessage = message;
@@ -34,7 +34,7 @@ public class TransmitterScreen extends Screen {
         int x = (this.width - boxWidth) / 2;
         int y = this.height / 2 - 50;
 
-        this.channelEdit = new EditBox(this.font, x, y, boxWidth, 20, Component.literal("Channel"));
+        this.channelEdit = new EditBox(this.font, x, y, boxWidth, 20, Component.translatable("gui.radiologistics.transmitter.channel"));
         this.channelEdit.setFilter(t -> t.matches("\\d*") && (t.isEmpty() || Integer.parseInt(t) <= 255));
         this.channelEdit.setMaxLength(3);
 
@@ -42,7 +42,7 @@ public class TransmitterScreen extends Screen {
         this.channelEdit.setValue(sanitizedInitial);
         this.addWidget(this.channelEdit);
 
-        this.messageEdit = new EditBox(this.font, x, y + 40, boxWidth, 20, Component.literal("Message"));
+        this.messageEdit = new EditBox(this.font, x, y + 40, boxWidth, 20, Component.translatable("gui.radiologistics.transmitter.message"));
         this.messageEdit.setMaxLength(128);
         this.messageEdit.setValue(this.initialMessage);
         this.addWidget(this.messageEdit);
@@ -64,8 +64,8 @@ public class TransmitterScreen extends Screen {
 
         graphics.drawCenteredString(this.font, this.title, this.width / 2, this.height / 2 - 80, 0xFFFFFF);
 
-        graphics.drawString(this.font, "Channel (0-255):", this.width / 2 - 100, this.height / 2 - 62, 0xA0A0A0);
-        graphics.drawString(this.font, "Message (Redstone Trigger):", this.width / 2 - 100, this.height / 2 - 22, 0xA0A0A0);
+        graphics.drawString(this.font, Component.translatable("gui.radiologistics.transmitter.channel"), this.width / 2 - 100, this.height / 2 - 62, 0xA0A0A0);
+        graphics.drawString(this.font, Component.translatable("gui.radiologistics.transmitter.message"), this.width / 2 - 100, this.height / 2 - 22, 0xA0A0A0);
 
         graphics.drawCenteredString(this.font, Component.translatable("gui.radiologistics.signal_range", this.range), this.width / 2, this.height / 2 + 15, 0x80FF80);
 

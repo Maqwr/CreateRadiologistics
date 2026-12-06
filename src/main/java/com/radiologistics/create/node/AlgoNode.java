@@ -81,6 +81,7 @@ public abstract class AlgoNode {
             case "number" -> new NumberNode(id, x, y);
             case "text"   -> new TextNode(id, x, y);
             case "equal" -> new EqualNode(id, x, y);
+            case "not"   -> new NotNode(id, x, y);
             case "not_equal" -> new NotEqualNode(id, x, y);
             case "greater_than" -> new GreaterThanNode(id, x, y);
             case "less_than" -> new LessThanNode(id, x, y);
@@ -111,6 +112,7 @@ public abstract class AlgoNode {
             case "set_variable" -> new SetVariableNode(id, x, y);
             case "gyroscope" -> new GyroscopeNode(id, x, y);
             case "gyroscope_position" -> new GyroscopePositionNode(id, x, y);
+            case "gyroscope_target" -> new com.radiologistics.create.node.nodes.GyroscopeTargetNode(id, x, y);
             case "antenna_output" -> new AntennaOutputNode(id, x, y);
             case "jammer" -> new JammerNode(id, x, y);
             case "random" -> new RandomNode(id, x, y);
@@ -127,6 +129,7 @@ public abstract class AlgoNode {
             case "audio_play" -> new AudioPlayNode(id, x, y);
             case "helmet_pos" -> new HelmetPosNode(id, x, y);
             case "helmet_rotation" -> new HelmetRotationNode(id, x, y);
+            case "helmet_audioset", "helmet_audio" -> new com.radiologistics.create.node.nodes.HelmetAudiosetNode(id, x, y);
             case "gizmos_2d" -> new Gizmos2DNode(id, x, y);
             case "gizmos_3d" -> new Gizmos3DNode(id, x, y);
             case "gizmos_combine" -> new GizmosCombineNode(id, x, y);
@@ -139,12 +142,17 @@ public abstract class AlgoNode {
             case "shape" -> new ShapeNode(id, x, y);
             case "pos_to_rot" -> new PosToRotNode(id, x, y);
             case "rot_to_pos" -> new RotToPosNode(id, x, y);
+            case "distance" -> new com.radiologistics.create.node.nodes.DistanceNode(id, x, y);
+            case "pid" -> new com.radiologistics.create.node.nodes.PidNode(id, x, y);
             case "cannon_rot" -> new CannonRotNode(id, x, y);
+            case "cannon_info" -> new com.radiologistics.create.node.nodes.CannonInfoNode(id, x, y);
+            case "cannon_ballistics" -> new com.radiologistics.create.node.nodes.CannonBallisticsNode(id, x, y);
+            case "servo_bearing" -> new com.radiologistics.create.node.nodes.ServoBearingNode(id, x, y);
             case "get_list" -> new GetListNode(id, x, y);
             case "set_list" -> new SetListNode(id, x, y);
             case "custom" -> new com.radiologistics.create.node.nodes.CustomNode(id, x, y);
             case "camera_screen" -> new com.radiologistics.create.node.nodes.CameraScreenNode(id, x, y);
-            case "servo_control" -> new com.radiologistics.create.node.nodes.ServoControlNode(id, x, y);
+            case "servo_rotation", "servo_control" -> new com.radiologistics.create.node.nodes.ServoRotationNode(id, x, y);
             case "servo_angle" -> new com.radiologistics.create.node.nodes.ServoAngleNode(id, x, y);
             default -> null;
         };

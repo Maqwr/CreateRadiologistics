@@ -37,16 +37,6 @@ public class LinkOutlineRenderer {
             return;
         }
 
-        BlockPos targetPos = PlayerLinkManager.getClientPendingLink();
-        if (targetPos != null) {
-            boolean holdingModule = isModuleItem(player.getMainHandItem()) || isModuleItem(player.getOffhandItem());
-            if (holdingModule) {
-                renderOutline(player, targetPos);
-                renderTextDisplays(event, player, targetPos);
-            }
-            return;
-        }
-
         ItemStack main = player.getMainHandItem();
         ItemStack off = player.getOffhandItem();
 
@@ -61,6 +51,16 @@ public class LinkOutlineRenderer {
                 renderOutline(player, pos);
             }
             renderTextDisplays(event, player, wireSelectedPos);
+            return;
+        }
+
+        BlockPos targetPos = PlayerLinkManager.getClientPendingLink();
+        if (targetPos != null) {
+            boolean holdingModule = isModuleItem(main) || isModuleItem(off);
+            if (holdingModule) {
+                renderOutline(player, targetPos);
+                renderTextDisplays(event, player, targetPos);
+            }
             return;
         }
 
@@ -84,9 +84,7 @@ public class LinkOutlineRenderer {
             computerPos = startPos;
         } else if (startBe instanceof com.radiologistics.create.block.IComputerLinkable module) {
             computerPos = module.getComputerPos();
-        } else if (startBe instanceof FlapDisplayBlockEntity || startBe instanceof NixieTubeBlockEntity) {
-            computerPos = findLinkingComputer(level, startPos);
-        } else if (startBe instanceof com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity) {
+        } else {
             computerPos = findLinkingComputer(level, startPos);
         }
 
@@ -107,6 +105,22 @@ public class LinkOutlineRenderer {
                         BlockPos screenPos = entry.getValue();
                         String indexStr = key.substring("screen_".length());
                         renderTextBillboard(event.getPoseStack(), event.getCamera(), screenPos, indexStr);
+                    } else if (key.startsWith("display_link_")) {
+                        BlockPos dlPos = entry.getValue();
+                        String indexStr = key.substring("display_link_".length());
+                        renderTextBillboard(event.getPoseStack(), event.getCamera(), dlPos, indexStr);
+                    } else if (key.startsWith("camera_")) {
+                        BlockPos camPos = entry.getValue();
+                        String indexStr = key.substring("camera_".length());
+                        renderTextBillboard(event.getPoseStack(), event.getCamera(), camPos, indexStr);
+                    } else if (key.startsWith("cannon_mount_")) {
+                        BlockPos cmPos = entry.getValue();
+                        String indexStr = key.substring("cannon_mount_".length());
+                        renderTextBillboard(event.getPoseStack(), event.getCamera(), cmPos, indexStr);
+                    } else if (key.startsWith("servo_bearing_")) {
+                        BlockPos sbPos = entry.getValue();
+                        String indexStr = key.substring("servo_bearing_".length());
+                        renderTextBillboard(event.getPoseStack(), event.getCamera(), sbPos, indexStr);
                     }
                 }
             }
@@ -174,9 +188,7 @@ public class LinkOutlineRenderer {
             computerPos = startPos;
         } else if (startBe instanceof com.radiologistics.create.block.IComputerLinkable module) {
             computerPos = module.getComputerPos();
-        } else if (startBe instanceof FlapDisplayBlockEntity || startBe instanceof NixieTubeBlockEntity) {
-            computerPos = findLinkingComputer(level, startPos);
-        } else if (startBe instanceof com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity) {
+        } else {
             computerPos = findLinkingComputer(level, startPos);
         }
 
@@ -208,6 +220,11 @@ public class LinkOutlineRenderer {
                         if (targetPos.equals(computer.getDisplayLinkPos())) {
                             return checkPos;
                         }
+                        for (Map.Entry<String, BlockPos> entry : computer.getLinkedModules().entrySet()) {
+                            if (targetPos.equals(entry.getValue())) {
+                                return checkPos;
+                            }
+                        }
                     }
                 }
             }
@@ -219,7 +236,12 @@ public class LinkOutlineRenderer {
         net.minecraft.world.level.block.state.BlockState state = player.level().getBlockState(pos);
         AABB aabb;
         if (!state.isAir()) {
-            aabb = state.getShape(player.level(), pos).bounds().move(pos);
+            net.minecraft.world.phys.shapes.VoxelShape shape = state.getShape(player.level(), pos);
+            if (!shape.isEmpty()) {
+                aabb = shape.bounds().move(pos);
+            } else {
+                aabb = new AABB(pos);
+            }
         } else {
             aabb = new AABB(pos);
         }
@@ -244,8 +266,6 @@ public class LinkOutlineRenderer {
             || item == ModItems.AUDIO_MODULE.get()
             || item == ModItems.TRANSPARENT_SCREEN.get()
             || item == ModItems.SERVO_MOTOR.get()
-            || item == ModItems.WIRE.get()
-            || item == ModItems.PILOT_HELMET.get()
             || isNetworkFiltererItem(item);
     }
 }

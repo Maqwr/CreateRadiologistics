@@ -62,19 +62,19 @@ public class NodeEditorScreen extends Screen {
             case "number"                   -> THEME_ANDESITE;
             case "text"                     -> THEME_BRASS;
             case "comment"                  -> THEME_COMMENT;
-            case "equal","not_equal"      -> THEME_COPPER;
+            case "equal","not","not_equal" -> THEME_COPPER;
             case "greater_than","less_than" -> THEME_COPPER;
             case "or","and"               -> THEME_COPPER;
             case "add","subtract","multiply","divide" -> THEME_ANDESITE;
             case "floor","sqrt","square"  -> THEME_ANDESITE;
             case "atan2"                  -> THEME_ANDESITE;
             case "invert","abs"           -> THEME_ANDESITE;
-            case "sin","cos","tan","ctg","pos_to_rot","rot_to_pos","random","degree_vector"  -> THEME_ANDESITE;
+            case "sin","cos","tan","ctg","pos_to_rot","rot_to_pos","distance","random","degree_vector","pid"  -> THEME_ANDESITE;
             case "if"                     -> THEME_COPPER;
             case "redstone_output"        -> THEME_REDSTONE;
             case "jammer"                 -> THEME_REDSTONE;
             case "link_input","link_output" -> THEME_BRASS;
-            case "gyroscope","gyroscope_position" -> THEME_OBSIDIAN;
+            case "gyroscope","gyroscope_position","gyroscope_target" -> THEME_OBSIDIAN;
             case "antenna_output" -> THEME_ZINC;
             case "variable","set_variable","get_list","set_list"-> THEME_ROSE;
             case "active_target","detected_objects","custom_target" -> THEME_OBSIDIAN;
@@ -84,9 +84,9 @@ public class NodeEditorScreen extends Screen {
             case "display_link"           -> THEME_BRASS;
             case "text_split","text_join" -> THEME_BRASS;
             case "text_speak","sound_play","microphone","audio_play" -> THEME_BRASS;
-            case "helmet_pos","helmet_rotation","helmet_screen" -> THEME_BRASS;
-            case "camera","screen","display_board","camera_screen","servo_control","servo_angle" -> THEME_BRASS;
-            case "cannon_rot"             -> THEME_OBSIDIAN;
+            case "helmet_pos","helmet_rotation","helmet_screen","helmet_audioset","helmet_audio" -> THEME_BRASS;
+            case "camera","screen","display_board","camera_screen","servo_rotation","servo_control","servo_angle","servo_bearing" -> THEME_BRASS;
+            case "cannon_rot","cannon_info","cannon_ballistics" -> THEME_OBSIDIAN;
             case "gizmos_2d","gizmos_3d","gizmos_combine","gizmos_view" -> THEME_COPPER;
             default                       -> THEME_COMMENT;
         };
@@ -101,7 +101,7 @@ public class NodeEditorScreen extends Screen {
 
     private static final String[][] LOGIC_CARDS = {
         {"Equal",      "equal",           "="},
-        {"Not Equal",  "not_equal",       "≠"},
+        {"Not",        "not",             "!"},
         {">",          "greater_than",    ">"},
         {"<",          "less_than",       "<"},
         {"And",        "and",             "&&"},
@@ -128,6 +128,8 @@ public class NodeEditorScreen extends Screen {
         {"Deg Vector", "degree_vector",   "∠"},
         {"Pos to rot", "pos_to_rot",      "⇄"},
         {"Rot to pos", "rot_to_pos",      "⇆"},
+        {"Distance",   "distance",        "📏"},
+        {"PID",        "pid",             "PID"},
         {"Custom Node", "custom",         "f(x)"},
     };
 
@@ -174,6 +176,7 @@ public class NodeEditorScreen extends Screen {
         if (connectedModules.contains("gyroscope")) {
             list.add(new String[]{"Gyroscope", "gyroscope", "⊕"});
             list.add(new String[]{"Gyro Position", "gyroscope_position", "⛖"});
+            list.add(new String[]{"Gyro Target", "gyroscope_target", "◎"});
         }
         return list;
     }
@@ -181,8 +184,11 @@ public class NodeEditorScreen extends Screen {
     private List<String[]> getServoCards() {
         List<String[]> list = new ArrayList<>();
         if (connectedModules.contains("servo_motor")) {
-            list.add(new String[]{"Servo Ctrl", "servo_control", "⟳"});
-            list.add(new String[]{"Servo Angle", "servo_angle", "⟲"});
+            list.add(new String[]{"Servo rotation", "servo_rotation", "⟳"});
+            list.add(new String[]{"Servo angle", "servo_angle", "∠"});
+        }
+        if (connectedModules.contains("servo_bearing")) {
+            list.add(new String[]{"Servo Bearing", "servo_bearing", "↻"});
         }
         return list;
     }
@@ -192,6 +198,7 @@ public class NodeEditorScreen extends Screen {
         if (connectedModules.contains("helmet")) {
             list.add(new String[]{"Helmet Pos", "helmet_pos", "⛗"});
             list.add(new String[]{"Helmet Rot", "helmet_rotation", "⚙"});
+            list.add(new String[]{"Helmet Audio", "helmet_audioset", "🎧"});
             list.add(new String[]{"Helmet Screen", "helmet_screen", "☠"});
         }
         return list;
@@ -210,16 +217,14 @@ public class NodeEditorScreen extends Screen {
 
     private List<String[]> getMediaCards() {
         List<String[]> list = new ArrayList<>();
-        if (connectedModules.contains("display_link")) {
-            list.add(new String[]{"Display Link", "display_link", "DL"});
-        }
+        list.add(new String[]{"Display Link", "display_link", "DL"});
         if (connectedModules.contains("screen")) {
             list.add(new String[]{"Screen Node", "screen", "☐"});
         }
-        if (connectedModules.contains("cassette_reader")) {
+        if (connectedModules.contains("cassette_reader") || connectedModules.contains("camera")) {
             list.add(new String[]{"Cassette Reader", "camera", "📼"});
         }
-        if (connectedModules.contains("screen") && connectedModules.contains("cassette_reader")) {
+        if (connectedModules.contains("screen") && (connectedModules.contains("cassette_reader") || connectedModules.contains("camera"))) {
             list.add(new String[]{"Camera Screen", "camera_screen", "📹"});
         }
         List<String> sortedDisplayBoards = connectedModules.stream()
@@ -239,6 +244,8 @@ public class NodeEditorScreen extends Screen {
         List<String[]> list = new ArrayList<>();
         if (connectedModules.contains("cannon_mount")) {
             list.add(new String[]{"Cannon Rot", "cannon_rot", "⚙"});
+            list.add(new String[]{"Cannon Info", "cannon_info", "ℹ"});
+            list.add(new String[]{"Cannon Ballistics", "cannon_ballistics", "🎯"});
         }
         return list;
     }
@@ -364,11 +371,119 @@ public class NodeEditorScreen extends Screen {
         return list;
     }
 
+    private List<Integer> getConnectedDisplayLinkIndices() {
+        List<Integer> list = new ArrayList<>();
+        if (this.activeComputer != null) {
+            for (String key : this.activeComputer.getLinkedModules().keySet()) {
+                if (key.startsWith("display_link_")) {
+                    try {
+                        list.add(Integer.parseInt(key.substring("display_link_".length())));
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+        } else {
+            for (String key : this.connectedModules) {
+                if (key.startsWith("display_link_")) {
+                    try {
+                        list.add(Integer.parseInt(key.substring("display_link_".length())));
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+        }
+        if (list.isEmpty() && (this.connectedModules.contains("display_link") || (this.activeComputer != null && this.activeComputer.isDisplayLinkConnected()))) {
+            list.add(0);
+        }
+        Collections.sort(list);
+        return list;
+    }
+
+    private List<Integer> getConnectedCameraIndices() {
+        List<Integer> list = new ArrayList<>();
+        if (this.activeComputer != null) {
+            for (String key : this.activeComputer.getLinkedModules().keySet()) {
+                if (key.startsWith("camera_")) {
+                    try {
+                        list.add(Integer.parseInt(key.substring("camera_".length())));
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+        } else {
+            for (String key : this.connectedModules) {
+                if (key.startsWith("camera_")) {
+                    try {
+                        list.add(Integer.parseInt(key.substring("camera_".length())));
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+        }
+        if (list.isEmpty() && (this.connectedModules.contains("camera") || this.connectedModules.contains("cassette_reader"))) {
+            list.add(0);
+        }
+        Collections.sort(list);
+        return list;
+    }
+
+    private List<Integer> getConnectedCannonIndices() {
+        List<Integer> list = new ArrayList<>();
+        if (this.activeComputer != null) {
+            for (String key : this.activeComputer.getLinkedModules().keySet()) {
+                if (key.startsWith("cannon_mount_")) {
+                    try {
+                        list.add(Integer.parseInt(key.substring("cannon_mount_".length())));
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+        } else {
+            for (String key : this.connectedModules) {
+                if (key.startsWith("cannon_mount_")) {
+                    try {
+                        list.add(Integer.parseInt(key.substring("cannon_mount_".length())));
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+        }
+        if (list.isEmpty() && (this.connectedModules.contains("cannon_mount") || (this.activeComputer != null && this.activeComputer.getCannonMountPos(0) != null))) {
+            list.add(0);
+        }
+        Collections.sort(list);
+        return list;
+    }
+
+    private List<Integer> getConnectedServoBearingIndices() {
+        List<Integer> list = new ArrayList<>();
+        if (this.activeComputer != null) {
+            for (String key : this.activeComputer.getLinkedModules().keySet()) {
+                if (key.startsWith("servo_bearing_")) {
+                    try {
+                        list.add(Integer.parseInt(key.substring("servo_bearing_".length())));
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+        } else {
+            for (String key : this.connectedModules) {
+                if (key.startsWith("servo_bearing_")) {
+                    try {
+                        list.add(Integer.parseInt(key.substring("servo_bearing_".length())));
+                    } catch (NumberFormatException ignored) {}
+                }
+            }
+        }
+        if (list.isEmpty() && (this.connectedModules.contains("servo_bearing") || (this.activeComputer != null && this.activeComputer.getServoBearingPos(0) != null))) {
+            list.add(0);
+        }
+        Collections.sort(list);
+        return list;
+    }
+
     private boolean isBooleanPort(AlgoNode node, String port) {
         String lowerPort = port.toLowerCase();
         if (lowerPort.equals("cond") || lowerPort.equals("active") || lowerPort.equals("enable")
             || lowerPort.equals("enabled") || lowerPort.equals("play") || lowerPort.equals("stop")
-            || lowerPort.equals("trigger") || lowerPort.equals("loop")) {
+            || lowerPort.equals("trigger") || lowerPort.equals("loop") || lowerPort.equals("is_assembled") || lowerPort.equals("is_loaded") || lowerPort.equals("in_range")) {
+            return true;
+        }
+        if (node instanceof com.radiologistics.create.node.nodes.PidNode
+            && (lowerPort.equals("angle") || lowerPort.equals("reset"))) {
             return true;
         }
         if (node instanceof com.radiologistics.create.node.nodes.AndNode
@@ -514,6 +629,11 @@ public class NodeEditorScreen extends Screen {
     private int      lastHoveredSidebarY      = -1;
     private AlgoNode ponderOpenNode           = null;
 
+    private String   hoveredPortNodeId        = null;
+    private String   hoveredPortName          = null;
+    private boolean  hoveredPortIsOutput      = false;
+    private long     hoveredPortStartTime     = 0L;
+
     private static final double TOTAL_TIMELINE_DURATION_MS = 24000.0;
 
     private boolean showFileDialog = false;
@@ -540,6 +660,26 @@ public class NodeEditorScreen extends Screen {
         }
         if (graphNBT.contains("jammerCount")) {
             this.jammerCount = graphNBT.getInt("jammerCount");
+        }
+        if (graphNBT.contains("displayLinkTexts")) {
+            CompoundTag dlTexts = graphNBT.getCompound("displayLinkTexts");
+            for (AlgoNode node : graph.getNodes().values()) {
+                if (node instanceof com.radiologistics.create.node.nodes.DisplayLinkNode dln) {
+                    String key = String.valueOf(dln.getLinkIndex());
+                    if (dlTexts.contains(key)) {
+                        dln.setLastText(dlTexts.getString(key));
+                    } else if (dln.getLinkIndex() == 0 && graphNBT.contains("displayLinkText")) {
+                        dln.setLastText(graphNBT.getString("displayLinkText"));
+                    }
+                }
+            }
+        } else if (graphNBT.contains("displayLinkText")) {
+            String dlText = graphNBT.getString("displayLinkText");
+            for (AlgoNode node : graph.getNodes().values()) {
+                if (node instanceof com.radiologistics.create.node.nodes.DisplayLinkNode dln) {
+                    dln.setLastText(dlText);
+                }
+            }
         }
 
         double maxX = 0;
@@ -608,6 +748,9 @@ public class NodeEditorScreen extends Screen {
     @Override
     public void onClose() {
         autosave();
+        hoveredPortNodeId = null;
+        hoveredPortName = null;
+        hoveredPortStartTime = 0L;
         super.onClose();
     }
 
@@ -771,6 +914,92 @@ public class NodeEditorScreen extends Screen {
         g.flush();
         g.pose().popPose();
 
+        String foundPortNodeId = null;
+        String foundPortName = null;
+        boolean foundPortIsOutput = false;
+
+        if (mx >= SIDEBAR_W && mx <= this.width && my >= 0 && my < this.height - 28
+                && !ponderOpen && !showFileDialog && !showHelpOverlay && !showQuickSearch
+                && wireSrcId == null && dragging == null && !isPanning && !isBoxSelecting) {
+
+            double cmx = toCanvasX(mx);
+            double cmy = toCanvasY(my);
+
+            for (int idx = nodeOrder.size() - 1; idx >= 0; idx--) {
+                String id = nodeOrder.get(idx);
+                AlgoNode node = graph.getNodes().get(id);
+                if (node == null || node instanceof com.radiologistics.create.node.nodes.CommentNode) continue;
+
+                double nx = node.getX();
+                double ny = node.getY();
+                double nw = NODE_W;
+                double nh = nodeHeight(node);
+
+                if (cmx < nx - 8 || cmx > nx + nw + 8 || cmy < ny || cmy > ny + nh) {
+                    continue;
+                }
+
+                List<String> ins = node.getInputPorts();
+                for (int i = 0; i < ins.size(); i++) {
+                    String pn = ins.get(i);
+                    double[] pp = portCanvasPos(node, pn, false);
+                    double sx = toSX(pp[0]);
+                    double sy = toSY(pp[1]);
+                    double sDist2 = (mx - sx) * (mx - sx) + (my - sy) * (my - sy);
+
+                    double rowY0 = ny + HDR_H + 3 + i * ROW_H;
+                    double rowY1 = rowY0 + ROW_H;
+                    boolean inRow = (cmx >= nx - 6 && cmx < nx + nw / 2.0 && cmy >= rowY0 && cmy < rowY1);
+
+                    if (sDist2 <= 64 || inRow) {
+                        foundPortNodeId = node.getId();
+                        foundPortName = pn;
+                        foundPortIsOutput = false;
+                        break;
+                    }
+                }
+                if (foundPortNodeId != null) break;
+
+                List<String> outs = node.getOutputPorts();
+                for (int i = 0; i < outs.size(); i++) {
+                    String pn = outs.get(i);
+                    double[] pp = portCanvasPos(node, pn, true);
+                    double sx = toSX(pp[0]);
+                    double sy = toSY(pp[1]);
+                    double sDist2 = (mx - sx) * (mx - sx) + (my - sy) * (my - sy);
+
+                    double rowY0 = ny + HDR_H + 3 + i * ROW_H;
+                    double rowY1 = rowY0 + ROW_H;
+                    boolean inRow = (cmx >= nx + nw / 2.0 && cmx <= nx + nw + 6 && cmy >= rowY0 && cmy < rowY1);
+
+                    if (sDist2 <= 64 || inRow) {
+                        foundPortNodeId = node.getId();
+                        foundPortName = pn;
+                        foundPortIsOutput = true;
+                        break;
+                    }
+                }
+                if (foundPortNodeId != null) break;
+
+                if (cmx >= nx && cmx <= nx + nw && cmy >= ny && cmy <= ny + nh) {
+                    break;
+                }
+            }
+        }
+
+        if (foundPortNodeId != null) {
+            if (!foundPortNodeId.equals(hoveredPortNodeId) || !foundPortName.equals(hoveredPortName) || foundPortIsOutput != hoveredPortIsOutput) {
+                hoveredPortNodeId = foundPortNodeId;
+                hoveredPortName = foundPortName;
+                hoveredPortIsOutput = foundPortIsOutput;
+                hoveredPortStartTime = System.currentTimeMillis();
+            }
+        } else {
+            hoveredPortNodeId = null;
+            hoveredPortName = null;
+            hoveredPortStartTime = 0L;
+        }
+
         float z = 10.0f;
         for (String id : nodeOrder) {
             AlgoNode node = graph.getNodes().get(id);
@@ -840,7 +1069,7 @@ public class NodeEditorScreen extends Screen {
         g.fill(0, 0, SIDEBAR_W - 3, 22, 0xFFC8963E);
         g.fill(0, 0, SIDEBAR_W - 3, 1, 0xFFE5B869);
         g.fill(0, 21, SIDEBAR_W - 3, 22, 0xFF84581C);
-        g.drawString(this.font, "§6§lBLOCKS", 8, 7, 0xFFFFEAA0);
+        g.drawString(this.font, tr("radiologistics.gui.blocks", "§6§lБЛОКИ", "§6§lБЛОКИ", "§6§lBLOCKS"), 8, 7, 0xFFFFEAA0);
         g.flush();
         g.pose().popPose();
 
@@ -856,18 +1085,18 @@ public class NodeEditorScreen extends Screen {
         g.fill(SIDEBAR_W, by0 + 3, this.width, by0 + 4, 0xFF8C5F1C);
 
         if (selectedNode != null) {
-            g.drawString(this.font, "§c[X] Delete node", cx0 + 6, this.height - 22, 0xFFFF6666);
-            g.drawString(this.font, "§6[W] to ponder", cx0 + 6, this.height - 11, 0xFFFFD700);
+            g.drawString(this.font, tr("radiologistics.gui.delete_node", "§c[X] Видалити ноду", "§c[X] Удалить ноду", "§c[X] Delete node"), cx0 + 6, this.height - 22, 0xFFFF6666);
+            g.drawString(this.font, tr("radiologistics.gui.to_ponder", "§6[W] Довідник", "§6[W] Справка", "§6[W] to ponder"), cx0 + 6, this.height - 11, 0xFFFFD700);
         } else if (selectedLink != null) {
-            g.drawString(this.font, "§c[X] Delete wire", cx0 + 6, this.height - 17, 0xFFFF6666);
+            g.drawString(this.font, tr("radiologistics.gui.delete_wire", "§c[X] Видалити дріт", "§c[X] Удалить провод", "§c[X] Delete wire"), cx0 + 6, this.height - 17, 0xFFFF6666);
         } else {
-            g.drawString(this.font, "§6[W] to ponder", cx0 + 6, this.height - 17, 0xFFFFD700);
+            g.drawString(this.font, tr("radiologistics.gui.to_ponder", "§6[W] Довідник", "§6[W] Справка", "§6[W] to ponder"), cx0 + 6, this.height - 17, 0xFFFFD700);
         }
 
-        drawCreateButton(g, "Export", this.width - 250, this.height - 23, 54, 18, mx, my, false);
-        drawCreateButton(g, "Import", this.width - 190, this.height - 23, 54, 18, mx, my, false);
-        drawCreateButton(g, "Save",   this.width - 130, this.height - 23, 54, 18, mx, my, true);
-        drawCreateButton(g, "Cancel", this.width - 70,  this.height - 23, 54, 18, mx, my, false);
+        drawCreateButton(g, tr("radiologistics.gui.btn_export", "Експорт", "Экспорт", "Export"), this.width - 250, this.height - 23, 54, 18, mx, my, false);
+        drawCreateButton(g, tr("radiologistics.gui.btn_import", "Імпорт", "Импорт", "Import"), this.width - 190, this.height - 23, 54, 18, mx, my, false);
+        drawCreateButton(g, tr("radiologistics.gui.btn_save", "Зберегти", "Сохранить", "Save"),   this.width - 130, this.height - 23, 54, 18, mx, my, true);
+        drawCreateButton(g, tr("radiologistics.gui.btn_cancel", "Скасувати", "Отмена", "Cancel"), this.width - 70,  this.height - 23, 54, 18, mx, my, false);
 
         g.flush();
         g.pose().popPose();
@@ -895,7 +1124,9 @@ public class NodeEditorScreen extends Screen {
             drawRivet(g, x + 5, y + h - 7);
             drawRivet(g, x + w - 7, y + h - 7);
 
-            String title = fileDialogExport ? "Export Scheme" : "Import Scheme";
+            String title = fileDialogExport
+                ? tr("radiologistics.gui.export_scheme", "Експорт схеми", "Экспорт схемы", "Export Scheme")
+                : tr("radiologistics.gui.import_scheme", "Імпорт схеми", "Импорт схемы", "Import Scheme");
             int twTitle = this.font.width(title);
             g.drawString(this.font, title, x + (w - twTitle) / 2, y + 6, 0xFFFFD700);
 
@@ -906,7 +1137,7 @@ public class NodeEditorScreen extends Screen {
             drawInsetPanel(g, insetX, insetY, insetW, insetH, THEME_ANDESITE);
 
             if (fileDialogExport) {
-                g.drawString(this.font, "Enter name:", insetX + 6, insetY + 6, 0xFFACAFB0);
+                g.drawString(this.font, tr("radiologistics.gui.enter_name", "Введіть назву:", "Введите название:", "Enter name:"), insetX + 6, insetY + 6, 0xFFACAFB0);
 
                 g.fill(insetX + 6, insetY + 16, insetX + insetW - 6, insetY + 30, 0xFF141312);
                 g.fill(insetX + 7, insetY + 17, insetX + insetW - 7, insetY + 29, 0xFF0D0C0B);
@@ -922,8 +1153,9 @@ public class NodeEditorScreen extends Screen {
             g.fill(lx + 1, ly + 1, lx + lw - 1, ly + lh - 1, 0xFF080706);
 
             if (availableSchemes.isEmpty()) {
-                int tw = this.font.width("No schemes found");
-                g.drawString(this.font, "No schemes found", lx + (lw - tw) / 2, ly + (lh - 9) / 2, 0xFF5F5A57);
+                String noSchemes = tr("radiologistics.gui.no_schemes", "Схем не знайдено", "Схем не найдено", "No schemes found");
+                int tw = this.font.width(noSchemes);
+                g.drawString(this.font, noSchemes, lx + (lw - tw) / 2, ly + (lh - 9) / 2, 0xFF5F5A57);
             } else {
                 int startIdx = (int) schemeScrollOffset;
                 for (int i = 0; i < maxVisible; i++) {
@@ -966,16 +1198,19 @@ public class NodeEditorScreen extends Screen {
                 }
             }
 
-            String desc = fileDialogError.isEmpty()
-                ? (fileDialogExport ? "Enter name & click Export" : "Select a scheme to import")
-                : fileDialogError;
+            String defaultDesc = fileDialogExport
+                ? tr("radiologistics.gui.enter_name_export", "Введіть назву та натисніть Експорт", "Введите название и нажмите Экспорт", "Enter name & click Export")
+                : tr("radiologistics.gui.select_scheme_import", "Виберіть схему для імпорту", "Выберите схему для импорта", "Select a scheme to import");
+            String desc = fileDialogError.isEmpty() ? defaultDesc : fileDialogError;
             int descColor = fileDialogError.isEmpty() ? 0xFF8C5F1C : 0xFFFF5555;
             g.drawString(this.font, trunc(desc, 36), x + 12, y + h - 30, descColor);
 
-            String actLabel = fileDialogExport ? "Export" : "Import";
+            String actLabel = fileDialogExport
+                ? tr("radiologistics.gui.btn_export", "Експорт", "Экспорт", "Export")
+                : tr("radiologistics.gui.btn_import", "Імпорт", "Импорт", "Import");
             drawDialogButton(g, actLabel, x + 10, y + h - 23, 70, 18, mx, my);
-            drawDialogButton(g, "Cancel", x + 85, y + h - 23, 65, 18, mx, my);
-            drawDialogButton(g, "Folder 📂", x + 155, y + h - 23, 85, 18, mx, my);
+            drawDialogButton(g, tr("radiologistics.gui.btn_cancel", "Скасувати", "Отмена", "Cancel"), x + 85, y + h - 23, 65, 18, mx, my);
+            drawDialogButton(g, tr("radiologistics.gui.folder", "Папка 📂", "Папка 📂", "Folder 📂"), x + 155, y + h - 23, 85, 18, mx, my);
 
             g.flush();
             g.pose().popPose();
@@ -1076,8 +1311,9 @@ public class NodeEditorScreen extends Screen {
             drawRivet(g, px + 5, py + ph - 7);
             drawRivet(g, px + pw - 7, py + ph - 7);
 
-            int tx = px + (pw - this.font.width("EDITOR CONTROLS & KEYBINDS")) / 2;
-            g.drawString(this.font, "EDITOR CONTROLS & KEYBINDS", tx, py + 10, 0xFFFFD700);
+            String helpTitle = tr("radiologistics.gui.help_title", "КЕРУВАННЯ ТА ГАРЯЧІ КЛАВІШІ", "УПРАВЛЕНИЕ И ГОРЯЧИЕ КЛАВИШИ", "EDITOR CONTROLS & KEYBINDS");
+            int tx = px + (pw - this.font.width(helpTitle)) / 2;
+            g.drawString(this.font, helpTitle, tx, py + 10, 0xFFFFD700);
 
             int innerX = px + 10;
             int innerY = py + 24;
@@ -1087,18 +1323,18 @@ public class NodeEditorScreen extends Screen {
 
             int ly = innerY + 8;
             String[][] keys = {
-                {"Ctrl + Z", "Undo last action"},
-                {"Ctrl + Y / Ctrl+Shift+Z", "Redo last undone action"},
-                {"Ctrl + C / Ctrl + V", "Copy / Paste selected nodes"},
-                {"Shift + Left Click drag", "Box select multiple nodes"},
-                {"Shift + Left Click node", "Toggle node selection"},
-                {"Shift + A", "Open Quick Search node menu"},
-                {"F1 / H", "Toggle this Controls overlay"},
-                {"Esc", "Cancel / Close menu"},
-                {"A", "Select all nodes"},
-                {"X / Delete", "Delete selected nodes/wires"},
-                {"Left Click drag", "Pan the editor canvas"},
-                {"Mouse Scroll", "Zoom in / Zoom out"}
+                {"Ctrl + Z", tr("radiologistics.gui.key_undo", "Скасувати останню дію", "Отменить последнее действие", "Undo last action")},
+                {"Ctrl + Y / Ctrl+Shift+Z", tr("radiologistics.gui.key_redo", "Повторити скасовану дію", "Повторить отменённое действие", "Redo last undone action")},
+                {"Ctrl + C / Ctrl + V", tr("radiologistics.gui.key_copy_paste", "Копіювати / Вставити ноди", "Копировать / Вставить ноды", "Copy / Paste selected nodes")},
+                {"Shift + Left Click drag", tr("radiologistics.gui.key_box_select", "Рамка виділення кількох нод", "Рамка выделения нескольких нод", "Box select multiple nodes")},
+                {"Shift + Left Click node", tr("radiologistics.gui.key_toggle_select", "Перемкнути виділення ноди", "Переключить выделение ноды", "Toggle node selection")},
+                {"Shift + A", tr("radiologistics.gui.key_quick_search", "Швидкий пошук та додавання нод", "Быстрый поиск и добавление нод", "Open Quick Search node menu")},
+                {"F1 / H", tr("radiologistics.gui.key_help", "Відкрити/закрити це вікно підказок", "Открыть/закрыть окно подсказок", "Toggle this Controls overlay")},
+                {"Esc", tr("radiologistics.gui.key_esc", "Закрити меню / Скасувати", "Закрыть меню / Отмена", "Cancel / Close menu")},
+                {"A", tr("radiologistics.gui.key_select_all", "Виділити всі ноди", "Выделить все ноды", "Select all nodes")},
+                {"X / Delete", tr("radiologistics.gui.key_delete", "Видалити вибрані ноди/дроти", "Удалить выбранные ноды/провода", "Delete selected nodes/wires")},
+                {"Left Click drag", tr("radiologistics.gui.key_pan", "Переміщення робочої області", "Перемещение рабочей области", "Pan the editor canvas")},
+                {"Mouse Scroll", tr("radiologistics.gui.key_zoom", "Масштабування (Zoom +/-)", "Масштабирование (Zoom +/-)", "Zoom in / Zoom out")}
             };
 
             for (String[] k : keys) {
@@ -1126,6 +1362,118 @@ public class NodeEditorScreen extends Screen {
         if (showQuickSearch) {
             quickSearchBox.setX(prevSearchX);
             quickSearchBox.setY(prevSearchY);
+        }
+
+        g.flush();
+        g.pose().popPose();
+
+        if (hoveredPortNodeId != null && hoveredPortStartTime > 0L) {
+            long elapsed = System.currentTimeMillis() - hoveredPortStartTime;
+            if (elapsed >= 400L) {
+                renderPortTooltip(g, mx, my);
+            }
+        }
+    }
+
+    private void renderPortTooltip(GuiGraphics g, int mx, int my) {
+        if (hoveredPortNodeId == null || hoveredPortName == null) return;
+        AlgoNode node = graph.getNodes().get(hoveredPortNodeId);
+        if (node == null) return;
+
+        String lang = null;
+        try {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            if (mc != null && mc.getLanguageManager() != null) {
+                lang = mc.getLanguageManager().getSelected();
+            }
+        } catch (Throwable ignored) {}
+
+        com.radiologistics.create.node.NodePortDocs.PortDoc doc =
+            com.radiologistics.create.node.NodePortDocs.getDoc(node.getType(), hoveredPortName, hoveredPortIsOutput, lang);
+        if (doc == null) return;
+
+        int maxContentW = Math.max(120, Math.min(190, this.width - SIDEBAR_W - 32));
+        List<String> descLines = splitComment(doc.description(), maxContentW);
+
+        String inBadge = net.minecraft.network.chat.Component.translatable("radiologistics.gui.port.in").getString();
+        if (inBadge.startsWith("radiologistics.")) inBadge = "[IN]";
+        String outBadge = net.minecraft.network.chat.Component.translatable("radiologistics.gui.port.out").getString();
+        if (outBadge.startsWith("radiologistics.")) outBadge = "[OUT]";
+
+        String badge = hoveredPortIsOutput ? ("§6" + outBadge + " §f§l") : ("§b" + inBadge + " §f§l");
+        String titleStr = badge + doc.displayName();
+        String idStr = " §8(" + hoveredPortName + ")";
+        int titleW = this.font.width(titleStr + idStr);
+
+        String outPrefix = net.minecraft.network.chat.Component.translatable("radiologistics.gui.port.outputs").getString();
+        if (outPrefix.startsWith("radiologistics.")) outPrefix = "Outputs: ";
+        String inPrefix = net.minecraft.network.chat.Component.translatable("radiologistics.gui.port.accepts").getString();
+        if (inPrefix.startsWith("radiologistics.")) inPrefix = "Accepts: ";
+
+        String typePrefix = hoveredPortIsOutput ? ("§a" + outPrefix + "§f") : ("§e" + inPrefix + "§f");
+        String typeStr = typePrefix + doc.dataType();
+        int typeW = this.font.width(typeStr);
+
+        int maxLineW = Math.max(titleW, typeW);
+        for (String line : descLines) {
+            maxLineW = Math.max(maxLineW, this.font.width(line));
+        }
+
+        int bw = Math.min(this.width - SIDEBAR_W - 16, Math.max(150, maxLineW + 16));
+        int bh = 34 + descLines.size() * 10;
+
+        int bx = mx + 12;
+        int by = my + 8;
+
+        if (bx + bw > this.width - 4) {
+            bx = this.width - bw - 4;
+        }
+        if (bx < SIDEBAR_W + 4) {
+            bx = SIDEBAR_W + 4;
+        }
+        if (by + bh > this.height - 4) {
+            by = this.height - bh - 4;
+        }
+        if (by < 4) {
+            by = 4;
+        }
+
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 9600.0f);
+
+        g.fill(bx, by, bx + bw, by + bh, 0xFF141312);
+        g.fill(bx + 1, by + 1, bx + bw - 1, by + bh - 1, 0xFF1F1E1D);
+
+        int hiColor = hoveredPortIsOutput ? 0xFFFFD700 : 0xFF5DB3E0;
+        int loColor = hoveredPortIsOutput ? 0xFF8C5F1C : 0xFF2A5770;
+        g.fill(bx + 1, by + 1, bx + bw - 1, by + 2, hiColor);
+        g.fill(bx + 1, by + 1, bx + 2, by + bh - 1, hiColor);
+        g.fill(bx + bw - 2, by + 2, bx + bw - 1, by + bh - 1, loColor);
+        g.fill(bx + 2, by + bh - 2, bx + bw - 1, by + bh - 1, loColor);
+
+        drawRivet(g, bx + 3, by + 3);
+        drawRivet(g, bx + bw - 5, by + 3);
+        drawRivet(g, bx + 3, by + bh - 5);
+        drawRivet(g, bx + bw - 5, by + bh - 5);
+
+        int curY = by + 6;
+        g.drawString(this.font, titleStr, bx + 8, curY, 0xFFFFFFFF);
+        int baseTitleW = this.font.width(titleStr);
+        if (bx + 8 + baseTitleW + this.font.width(idStr) <= bx + bw - 6) {
+            g.drawString(this.font, idStr, bx + 8 + baseTitleW, curY, 0xFF888888);
+        }
+        curY += 12;
+
+        g.drawString(this.font, typeStr, bx + 8, curY, 0xFFFFFFFF);
+        curY += 12;
+
+        g.fill(bx + 6, curY, bx + bw - 6, curY + 1, 0xFF3D3A37);
+        g.fill(bx + 6, curY + 1, bx + bw - 6, curY + 2, 0xFF181716);
+        curY += 4;
+
+        for (String line : descLines) {
+            g.drawString(this.font, line, bx + 8, curY, 0xFFCCCCCC);
+            curY += 10;
         }
 
         g.flush();
@@ -1261,8 +1609,9 @@ public class NodeEditorScreen extends Screen {
         g.fill(x + w - 5, py + 5, x + w - 3, py + 7, 0xFF141312);
         g.fill(x + w - 5, py + 5, x + w - 4, py + 6, 0xFFACAFB0);
 
-        int tw = this.font.width(title);
-        g.drawString(this.font, title, x + (w - tw) / 2, py + 3, 0xFFFFD700);
+        String localizedTitle = getSectionHeaderTitle(title);
+        int tw = this.font.width(localizedTitle);
+        g.drawString(this.font, localizedTitle, x + (w - tw) / 2, py + 3, 0xFFFFD700);
     }
 
     private void renderSidebarCards(GuiGraphics g, double mx, double my) {
@@ -1540,7 +1889,8 @@ public class NodeEditorScreen extends Screen {
         g.drawString(this.font, "§e" + sym, symX, y + 9, 0xFFFFD700);
 
         int maxLabelW = w - 40;
-        String elidedLabel = elide(label, maxLabelW);
+        String cardLabel = getCardTitle(type, label);
+        String elidedLabel = elide(cardLabel, maxLabelW);
         g.drawString(this.font, elidedLabel, x + 36 + textShift, y + 10, textCol);
 
         if (ponderOpenType == null && type.equals(ponderHoveredType) && ponderHoldStart > 0) {
@@ -1687,10 +2037,18 @@ public class NodeEditorScreen extends Screen {
                 int px = 3;
                 boolean conn = isInputConnected(node.getId(), pn);
                 int pcol = getPortColor(node, pn, false);
+                boolean isPortHovered = hoveredPortNodeId != null
+                    && hoveredPortNodeId.equals(node.getId())
+                    && hoveredPortName != null
+                    && hoveredPortName.equals(pn)
+                    && !hoveredPortIsOutput;
+                if (isPortHovered) {
+                    g.fill(px - 4, py + 2, px + 5, py + 11, 0x44FFFFFF);
+                }
                 drawPort(g, px, py + 6, pcol, !conn, false);
                 int maxPortW = nw / 2 - 14;
                 String elidedPn = elide(pn, maxPortW);
-                g.drawString(this.font, elidedPn, px + 9, py + 2, 0xFFACAFB0);
+                g.drawString(this.font, elidedPn, px + 9, py + 2, isPortHovered ? 0xFFFFFFFF : 0xFFACAFB0);
 
                 if (!conn) {
                     String key = node.getId() + ":" + pn;
@@ -1768,11 +2126,19 @@ public class NodeEditorScreen extends Screen {
                 int px = nw - 3;
                 boolean conn = isOutputConnected(node.getId(), pn);
                 int pcol = getPortColor(node, pn, true);
+                boolean isPortHovered = hoveredPortNodeId != null
+                    && hoveredPortNodeId.equals(node.getId())
+                    && hoveredPortName != null
+                    && hoveredPortName.equals(pn)
+                    && hoveredPortIsOutput;
+                if (isPortHovered) {
+                    g.fill(px - 4, py + 2, px + 5, py + 11, 0x44FFFFFF);
+                }
                 drawPort(g, px, py + 6, pcol, !conn, true);
                 int maxPortW = nw / 2 - 14;
                 String elidedPn = elide(pn, maxPortW);
                 int pw = this.font.width(elidedPn);
-                g.drawString(this.font, elidedPn, px - 9 - pw, py + 2, 0xFFACAFB0);
+                g.drawString(this.font, elidedPn, px - 9 - pw, py + 2, isPortHovered ? 0xFFFFFFFF : 0xFFACAFB0);
             }
 
             int propSY = insetY + maxP * ROW_H + 2;
@@ -1827,12 +2193,29 @@ public class NodeEditorScreen extends Screen {
             g.drawString(this.font, label, bx + (bw - tw) / 2, py + 5, textCol);
 
         } else if (node instanceof RedstoneOutputNode ron) {
-            String side = switch (ron.getSide().toLowerCase()) {
-                case "north" -> "▲ NORTH"; case "south" -> "▼ SOUTH";
-                case "east"  -> "► EAST";  case "west"  -> "◄ WEST";
-                case "up"    -> "↑ UP";    case "down"  -> "↓ DOWN";
-                default -> ron.getSide().toUpperCase();
-            };
+            String side;
+            if (isLanguageUa()) {
+                side = switch (ron.getSide().toLowerCase(Locale.ROOT)) {
+                    case "north" -> "▲ ПІВНІЧ"; case "south" -> "▼ ПІВДЕНЬ";
+                    case "east"  -> "► СХІД";   case "west"  -> "◄ ЗАХІД";
+                    case "up"    -> "↑ ВЕРХ";   case "down"  -> "↓ НИЗ";
+                    default -> ron.getSide().toUpperCase(Locale.ROOT);
+                };
+            } else if (isLanguageRu()) {
+                side = switch (ron.getSide().toLowerCase(Locale.ROOT)) {
+                    case "north" -> "▲ СЕВЕР";  case "south" -> "▼ ЮГ";
+                    case "east"  -> "► ВОСТОК"; case "west"  -> "◄ ЗАПАД";
+                    case "up"    -> "↑ ВВЕРХ";  case "down"  -> "↓ ВНИЗ";
+                    default -> ron.getSide().toUpperCase(Locale.ROOT);
+                };
+            } else {
+                side = switch (ron.getSide().toLowerCase(Locale.ROOT)) {
+                    case "north" -> "▲ NORTH"; case "south" -> "▼ SOUTH";
+                    case "east"  -> "► EAST";  case "west"  -> "◄ WEST";
+                    case "up"    -> "↑ UP";    case "down"  -> "↓ DOWN";
+                    default -> ron.getSide().toUpperCase(Locale.ROOT);
+                };
+            }
             drawPropRow(g, sx, sw, py, side, 0xFFCC8888, false);
 
         } else if (node instanceof SignalNode sn) {
@@ -1849,8 +2232,6 @@ public class NodeEditorScreen extends Screen {
         } else if (node instanceof com.radiologistics.create.node.nodes.SetListNode sln) {
             g.drawString(this.font, "set list: " + trunc(sln.getVariableName(), 12), sx + 8, py + 4, 0xFF888888);
         } else if (node instanceof com.radiologistics.create.node.nodes.CustomNode cn) {
-            String lang = net.minecraft.client.Minecraft.getInstance().getLanguageManager().getSelected();
-            boolean isUa = lang.toLowerCase().contains("uk_") || lang.toLowerCase().contains("ukr");
             int ph = PROP_H;
             int bx = sx + 4;
             int bw = sw - 8;
@@ -1863,7 +2244,7 @@ public class NodeEditorScreen extends Screen {
             g.fill(bx + 1, py + 3, bx + 2, py + ph - 3, btnHighlight);
             g.fill(bx + bw - 2, py + 3, bx + bw - 1, py + ph - 3, btnShadow);
             g.fill(bx + 1, py + ph - 4, bx + bw - 1, py + ph - 3, btnShadow);
-            String label = isUa ? "ВІДКРИТИ" : "OPEN";
+            String label = tr("radiologistics.gui.btn_open", "ВІДКРИТИ", "ОТКРЫТЬ", "OPEN");
             int tw = this.font.width(label);
             g.drawString(this.font, label, bx + (bw - tw) / 2, py + 5, 0xFFFFEAA0);
         } else if (node instanceof LinkInputNode lin) {
@@ -1878,7 +2259,7 @@ public class NodeEditorScreen extends Screen {
             g.fill(cx - 22, py + 1, cx - 4, py + 17, border1);
             g.fill(cx - 21, py + 2, cx - 5, py + 16, 0xFF0D0C0B);
 
-            ItemStack stk1 = getItemStackFromId(lin.getFreq1());
+            ItemStack stk1 = getItemStackFromId(lin.getFreq1(), lin.getFreqColor1());
             if (!stk1.isEmpty()) {
                 g.renderFakeItem(stk1, cx - 21, py + 1);
             } else {
@@ -1890,7 +2271,7 @@ public class NodeEditorScreen extends Screen {
             g.fill(cx + 4, py + 1, cx + 22, py + 17, border2);
             g.fill(cx + 5, py + 2, cx + 21, py + 16, 0xFF0D0C0B);
 
-            ItemStack stk2 = getItemStackFromId(lin.getFreq2());
+            ItemStack stk2 = getItemStackFromId(lin.getFreq2(), lin.getFreqColor2());
             if (!stk2.isEmpty()) {
                 g.renderFakeItem(stk2, cx + 5, py + 1);
             } else {
@@ -1910,7 +2291,7 @@ public class NodeEditorScreen extends Screen {
             g.fill(cx - 22, py + 1, cx - 4, py + 17, border1);
             g.fill(cx - 21, py + 2, cx - 5, py + 16, 0xFF0D0C0B);
 
-            ItemStack stk1 = getItemStackFromId(lon.getFreq1());
+            ItemStack stk1 = getItemStackFromId(lon.getFreq1(), lon.getFreqColor1());
             if (!stk1.isEmpty()) {
                 g.renderFakeItem(stk1, cx - 21, py + 1);
             } else {
@@ -1922,7 +2303,7 @@ public class NodeEditorScreen extends Screen {
             g.fill(cx + 4, py + 1, cx + 22, py + 17, border2);
             g.fill(cx + 5, py + 2, cx + 21, py + 16, 0xFF0D0C0B);
 
-            ItemStack stk2 = getItemStackFromId(lon.getFreq2());
+            ItemStack stk2 = getItemStackFromId(lon.getFreq2(), lon.getFreqColor2());
             if (!stk2.isEmpty()) {
                 g.renderFakeItem(stk2, cx + 5, py + 1);
             } else {
@@ -1933,6 +2314,8 @@ public class NodeEditorScreen extends Screen {
 
         } else if (node instanceof GyroscopePositionNode) {
 
+        } else if (node instanceof GyroscopeTargetNode) {
+
         } else if (node instanceof AntennaOutputNode) {
             g.drawString(this.font, "ch + msg  →  wired", sx + 8, py + 4, 0xFF666666);
         } else if (node instanceof BoolViewerNode bvn) {
@@ -1941,15 +2324,18 @@ public class NodeEditorScreen extends Screen {
 
             if (!bvn.hasValue()) {
                 g.fill(sx + 5, py + 3, sx + sw - 5, py + ph - 3, 0xFF222222);
-                int lw = this.font.width("OFFLINE");
-                g.drawString(this.font, "OFFLINE", sx + (sw - lw) / 2, py + 5, 0xFF5F5A57);
+                String offlineStr = tr("radiologistics.gui.offline", "ОФЛАЙН", "ОФФЛАЙН", "OFFLINE");
+                int lw = this.font.width(offlineStr);
+                g.drawString(this.font, offlineStr, sx + (sw - lw) / 2, py + 5, 0xFF5F5A57);
             } else {
                 boolean val = bvn.getLastValue();
                 int bg = val ? 0xFF1E3A1E : 0xFF3A1E1E;
                 int fg = val ? 0xFF88FF88 : 0xFFFF8888;
                 g.fill(sx + 5, py + 3, sx + sw - 5, py + ph - 3, bg);
 
-                String lbl = val ? "● ACTIVE" : "○ INACTIVE";
+                String lbl = val
+                    ? tr("radiologistics.gui.active", "● АКТИВНО", "● АКТИВНО", "● ACTIVE")
+                    : tr("radiologistics.gui.inactive", "○ НЕАКТИВНО", "○ НЕАКТИВНО", "○ INACTIVE");
                 int lw = this.font.width(lbl);
                 g.drawString(this.font, lbl, sx + (sw - lw) / 2, py + 5, fg);
             }
@@ -1978,7 +2364,27 @@ public class NodeEditorScreen extends Screen {
                 g.drawString(this.font, lbl, sx + (sw - lw) / 2, py + 5, 0xFFFF8400);
             }
         } else if (node instanceof com.radiologistics.create.node.nodes.ShapeNode sn) {
-            String val = sn.getShape().toUpperCase();
+            String shapeRaw = sn.getShape().toLowerCase(Locale.ROOT);
+            String val;
+            if (isLanguageUa()) {
+                val = switch (shapeRaw) {
+                    case "rect", "rectangle" -> "ПРЯМОКУТНИК";
+                    case "circle"            -> "КОЛО";
+                    case "line"              -> "ЛІНІЯ";
+                    case "text"              -> "ТЕКСТ";
+                    default                  -> sn.getShape().toUpperCase(Locale.ROOT);
+                };
+            } else if (isLanguageRu()) {
+                val = switch (shapeRaw) {
+                    case "rect", "rectangle" -> "ПРЯМОУГОЛЬНИК";
+                    case "circle"            -> "КРУГ";
+                    case "line"              -> "ЛИНИЯ";
+                    case "text"              -> "ТЕКСТ";
+                    default                  -> sn.getShape().toUpperCase(Locale.ROOT);
+                };
+            } else {
+                val = sn.getShape().toUpperCase(Locale.ROOT);
+            }
             int ph = PROP_H;
             int bx = sx + 4;
             int bw = sw - 8;
@@ -2026,7 +2432,7 @@ public class NodeEditorScreen extends Screen {
             g.fill(canvasX + 1, canvasY + 1, canvasX + canvasW - 1, canvasY + canvasH - 1, 0xFF0A0908);
             if (gvn.getLastCount() == 0) {
 
-                String lbl = "no signal";
+                String lbl = tr("radiologistics.gui.no_signal", "немає сигналу", "нет сигнала", "no signal");
                 int lw = this.font.width(lbl);
                 g.drawString(this.font, lbl, canvasX + (canvasW - lw) / 2, canvasY + canvasH / 2 - 4, 0xFF444444);
             } else {
@@ -2052,12 +2458,11 @@ public class NodeEditorScreen extends Screen {
             int dist = 150 * jamCount;
             int chans = 5 * jamCount;
 
-            String lang = net.minecraft.client.Minecraft.getInstance().getLanguageManager().getSelected();
-            boolean isUa = lang.toLowerCase().contains("uk_") || lang.toLowerCase().contains("ukr");
-
-            String text = isUa
+            String text = isLanguageUa()
                 ? "Радіус: " + dist + "м | Канали: " + chans
-                : "Radius: " + dist + "m | Chans: " + chans;
+                : (isLanguageRu()
+                    ? "Радиус: " + dist + "м | Каналы: " + chans
+                    : "Radius: " + dist + "m | Chans: " + chans);
 
             int tw = this.font.width(text);
             if (tw > sw - 12) {
@@ -2105,9 +2510,12 @@ public class NodeEditorScreen extends Screen {
         int hy = this.height - 54;
         g.fill(hx - 4, hy - 18, hx + 184, hy + 22, 0xDD1F1F1F);
         g.fill(hx - 4, hy - 18, hx + 184, hy - 17, 0xFF3C3C3C);
-        g.drawString(this.font,
-                "Click slot → freq " + (activeFreqSlot == 0 ? "1" : "2"),
-                hx, hy - 14, 0xFF888888);
+        String slotPrompt = isLanguageUa()
+            ? "Клікніть слот → част. " + (activeFreqSlot == 0 ? "1" : "2")
+            : (isLanguageRu()
+                ? "Кликните слот → част. " + (activeFreqSlot == 0 ? "1" : "2")
+                : "Click slot → freq " + (activeFreqSlot == 0 ? "1" : "2"));
+        g.drawString(this.font, slotPrompt, hx, hy - 14, 0xFF888888);
         for (int i = 0; i < 9; i++) {
             int sx = hx + i * 20;
             boolean selSlot = (i == activeFreqSlot);
@@ -2889,11 +3297,16 @@ public class NodeEditorScreen extends Screen {
                     ItemStack stk = player.getInventory().getItem(i);
                     String id = stk.isEmpty() ? "minecraft:air"
                                               : BuiltInRegistries.ITEM.getKey(stk.getItem()).toString();
+                    int color = (!stk.isEmpty() && stk.has(net.minecraft.core.component.DataComponents.DYED_COLOR))
+                            ? stk.get(net.minecraft.core.component.DataComponents.DYED_COLOR).rgb()
+                            : -1;
                     pushUndoState();
                     if (selectedNode instanceof LinkInputNode lin) {
-                        if (activeFreqSlot == 0) lin.setFreq1(id); else lin.setFreq2(id);
+                        if (activeFreqSlot == 0) { lin.setFreq1(id); lin.setFreqColor1(color); }
+                        else { lin.setFreq2(id); lin.setFreqColor2(color); }
                     } else if (selectedNode instanceof LinkOutputNode lon) {
-                        if (activeFreqSlot == 0) lon.setFreq1(id); else lon.setFreq2(id);
+                        if (activeFreqSlot == 0) { lon.setFreq1(id); lon.setFreqColor1(color); }
+                        else { lon.setFreq2(id); lon.setFreqColor2(color); }
                     }
                     activeFreqSlot = (activeFreqSlot + 1) % 2;
                     Minecraft.getInstance().getSoundManager().play(
@@ -3278,7 +3691,7 @@ public class NodeEditorScreen extends Screen {
                 .filter(n -> n.getType().equals("jammer"))
                 .count();
             if (jammerCount >= 1) {
-                showErrorMessage("Можна встановити лише один Jammer!");
+                showErrorMessage(tr("gui.radiologistics.jammer_limit", "Можна встановити лише один Jammer!", "Можно установить только один Jammer!", "Only one Jammer can be placed!"));
                 return;
             }
         }
@@ -3565,20 +3978,20 @@ public class NodeEditorScreen extends Screen {
 
     private List<SearchableNode> getSearchableNodes() {
         List<SearchableNode> list = new ArrayList<>();
-        for (String[] c : CONSTANT_CARDS) list.add(new SearchableNode(c[0], c[1], c[2]));
-        for (String[] c : LOGIC_CARDS) list.add(new SearchableNode(c[0], c[1], c[2]));
-        for (String[] c : MATH_CARDS) list.add(new SearchableNode(c[0], c[1], c[2]));
-        for (String[] c : TEXT_CARDS) list.add(new SearchableNode(c[0], c[1], c[2]));
-        for (String[] c : getSignalsCards()) list.add(new SearchableNode(c[0], c[1], c[2]));
-        for (String[] c : getLinkControllerCards()) list.add(new SearchableNode(c[0], c[1], c[2]));
-        for (String[] c : getGyroscopeCards()) list.add(new SearchableNode(c[0], c[1], c[2]));
-        for (String[] c : getServoCards()) list.add(new SearchableNode(c[0], c[1], c[2]));
-        for (String[] c : getHelmetCards()) list.add(new SearchableNode(c[0], c[1], c[2]));
-        for (String[] c : getAudioCards()) list.add(new SearchableNode(c[0], c[1], c[2]));
-        for (String[] c : getMediaCards()) list.add(new SearchableNode(c[0], c[1], c[2]));
-        for (String[] c : getGizmosCards()) list.add(new SearchableNode(c[0], c[1], c[2]));
-        for (String[] c : getCannonCards()) list.add(new SearchableNode(c[0], c[1], c[2]));
-        for (String[] c : VIEWER_CARDS) list.add(new SearchableNode(c[0], c[1], c[2]));
+        for (String[] c : CONSTANT_CARDS) list.add(new SearchableNode(getCardTitle(c[1], c[0]), c[1], c[2]));
+        for (String[] c : LOGIC_CARDS) list.add(new SearchableNode(getCardTitle(c[1], c[0]), c[1], c[2]));
+        for (String[] c : MATH_CARDS) list.add(new SearchableNode(getCardTitle(c[1], c[0]), c[1], c[2]));
+        for (String[] c : TEXT_CARDS) list.add(new SearchableNode(getCardTitle(c[1], c[0]), c[1], c[2]));
+        for (String[] c : getSignalsCards()) list.add(new SearchableNode(getCardTitle(c[1], c[0]), c[1], c[2]));
+        for (String[] c : getLinkControllerCards()) list.add(new SearchableNode(getCardTitle(c[1], c[0]), c[1], c[2]));
+        for (String[] c : getGyroscopeCards()) list.add(new SearchableNode(getCardTitle(c[1], c[0]), c[1], c[2]));
+        for (String[] c : getServoCards()) list.add(new SearchableNode(getCardTitle(c[1], c[0]), c[1], c[2]));
+        for (String[] c : getHelmetCards()) list.add(new SearchableNode(getCardTitle(c[1], c[0]), c[1], c[2]));
+        for (String[] c : getAudioCards()) list.add(new SearchableNode(getCardTitle(c[1], c[0]), c[1], c[2]));
+        for (String[] c : getMediaCards()) list.add(new SearchableNode(getCardTitle(c[1], c[0]), c[1], c[2]));
+        for (String[] c : getGizmosCards()) list.add(new SearchableNode(getCardTitle(c[1], c[0]), c[1], c[2]));
+        for (String[] c : getCannonCards()) list.add(new SearchableNode(getCardTitle(c[1], c[0]), c[1], c[2]));
+        for (String[] c : VIEWER_CARDS) list.add(new SearchableNode(getCardTitle(c[1], c[0]), c[1], c[2]));
         return list;
     }
 
@@ -3616,7 +4029,8 @@ public class NodeEditorScreen extends Screen {
         List<SearchableNode> all = getSearchableNodes();
         int count = 0;
         for (SearchableNode node : all) {
-            if (q.isEmpty() || node.name.toLowerCase().contains(q) || node.type.toLowerCase().contains(q)) {
+            String title = nodeTitle(node.type).toLowerCase();
+            if (q.isEmpty() || node.name.toLowerCase().contains(q) || node.type.toLowerCase().contains(q) || title.contains(q)) {
                 quickSearchMatches.add(new String[]{node.name, node.type, node.icon});
                 count++;
                 if (count >= 5) break;
@@ -3625,6 +4039,16 @@ public class NodeEditorScreen extends Screen {
     }
 
     private void spawnSearchedNode(String type) {
+        if (type.equals("jammer")) {
+            long jammerCount = graph.getNodes().values().stream()
+                .filter(n -> n.getType().equals("jammer"))
+                .count();
+            if (jammerCount >= 1) {
+                showErrorMessage(tr("gui.radiologistics.jammer_limit", "Можна встановити лише один Jammer!", "Можно установить только один Jammer!", "Only one Jammer can be placed!"));
+                closeQuickSearch();
+                return;
+            }
+        }
         pushUndoState();
         double cx = toCanvasX(quickSearchX);
         double cy = toCanvasY(quickSearchY);
@@ -3681,11 +4105,16 @@ public class NodeEditorScreen extends Screen {
     private String getPortType(AlgoNode node, String port, boolean isOutput) {
         String type = node.getType();
         if (isOutput) {
-            if (type.equals("bool") || type.equals("equal") || type.equals("not_equal")
+            if (type.equals("bool") || type.equals("equal") || type.equals("not") || type.equals("not_equal")
                     || type.equals("greater_than") || type.equals("less_than")
-                    || type.equals("or") || type.equals("and")
-                    || type.equals("audio_play")) {
+                    || type.equals("or") || type.equals("and")) {
                 return "bool";
+            }
+            if (type.equals("audio_play") || type.equals("helmet_audioset") || type.equals("helmet_audio")) {
+                if (port.equals("finished") || port.equals("is_playing") || port.equals("event")) {
+                    return "bool";
+                }
+                return "number";
             }
             if (type.equals("number") || type.equals("add") || type.equals("subtract")
                     || type.equals("multiply") || type.equals("divide")
@@ -3693,7 +4122,8 @@ public class NodeEditorScreen extends Screen {
                     || type.equals("atan2") || type.equals("invert") || type.equals("abs")
                     || type.equals("sin") || type.equals("cos") || type.equals("tan") || type.equals("ctg")
                     || type.equals("random") || type.equals("degree_vector")
-                    || type.equals("gyroscope") || type.equals("gyroscope_position") || type.equals("link_input")
+                    || type.equals("pos_to_rot") || type.equals("rot_to_pos") || type.equals("distance") || type.equals("pid")
+                    || type.equals("gyroscope") || type.equals("gyroscope_position") || type.equals("gyroscope_target") || type.equals("link_input")
                     || type.equals("helmet_pos") || type.equals("helmet_rotation")) {
                 return "number";
             }
@@ -3720,7 +4150,7 @@ public class NodeEditorScreen extends Screen {
             return "any";
         } else {
 
-            if (type.equals("audio_play")) {
+            if (type.equals("audio_play") || type.equals("helmet_audioset") || type.equals("helmet_audio")) {
                 if (port.equals("event")) return "bool";
                 if (port.equals("stream")) return "text";
                 return "any";
@@ -3767,7 +4197,12 @@ public class NodeEditorScreen extends Screen {
                     || type.equals("atan2") || type.equals("invert") || type.equals("abs")
                     || type.equals("cos") || type.equals("sin") || type.equals("tan") || type.equals("ctg")
                     || type.equals("random") || type.equals("degree_vector")
-                    || type.equals("color_rgb")) {
+                    || type.equals("pos_to_rot") || type.equals("rot_to_pos") || type.equals("distance")
+                    || type.equals("gyroscope_target") || type.equals("color_rgb")) {
+                return "number";
+            }
+            if (type.equals("pid")) {
+                if (port.equals("angle") || port.equals("reset")) return "bool";
                 return "number";
             }
 
@@ -3853,9 +4288,25 @@ public class NodeEditorScreen extends Screen {
         g.fill(x + 1, y + 1, x + w - 1, y + h - 1, theme.insetBg);
     }
 
+    private static int findPortIndex(AlgoNode node, List<String> ports, String portName, boolean isOutput) {
+        int idx = ports.indexOf(portName);
+        if (idx >= 0) return idx;
+        if (isOutput && node instanceof GyroscopeNode) {
+            idx = ports.indexOf(GyroscopeNode.canonicalizePort(portName));
+            if (idx >= 0) return idx;
+        }
+        return 0;
+    }
+
+    private static boolean samePortName(AlgoNode node, String linkPort, String targetPort, boolean isOutput) {
+        if (linkPort.equals(targetPort)) return true;
+        return isOutput && node instanceof GyroscopeNode
+                && GyroscopeNode.canonicalizePort(linkPort).equals(GyroscopeNode.canonicalizePort(targetPort));
+    }
+
     private double[] portCanvasPos(AlgoNode node, String portName, boolean isOutput) {
         List<String> ports = isOutput ? node.getOutputPorts() : node.getInputPorts();
-        int idx = Math.max(0, ports.indexOf(portName));
+        int idx = findPortIndex(node, ports, portName, isOutput);
         double px = isOutput ? node.getX() + NODE_W - 3 : node.getX() + 3;
         int hdr = HDR_H;
         double py = node.getY() + hdr + idx * ROW_H + 11;
@@ -3871,9 +4322,11 @@ public class NodeEditorScreen extends Screen {
 
     private boolean isOutputConnected(String nodeId, String port) {
         if (renderingPonderScene) {
-            return currentPonderWires.stream().anyMatch(w -> w.fromNode.equals(nodeId) && w.fromPort.equals(port));
+            return currentPonderWires.stream().anyMatch(w -> w.fromNode.equals(nodeId)
+                    && (w.fromPort.equals(port) || GyroscopeNode.canonicalizePort(w.fromPort).equals(port)));
         }
-        return graph.getLinks().stream().anyMatch(l -> l.fromNode().equals(nodeId) && l.fromPort().equals(port));
+        AlgoNode node = graph.getNodes().get(nodeId);
+        return graph.getLinks().stream().anyMatch(l -> l.fromNode().equals(nodeId) && samePortName(node, l.fromPort(), port, true));
     }
 
     private double dist2(double x1, double y1, double x2, double y2) {
@@ -3887,7 +4340,7 @@ public class NodeEditorScreen extends Screen {
             if (from == null || to == null) continue;
             double[] op = portCanvasPos(from, link.fromPort(), true);
             double[] ip = portCanvasPos(to,   link.toPort(),   false);
-            if (nearBezierCanvas(cmx, cmy, op[0], op[1], ip[0], ip[1], 4.5)) return link;
+            if (nearBezierCanvas(cmx, cmy, op[0], op[1], ip[0], ip[1], Math.max(4.5, 3.5 / zoom))) return link;
         }
         return null;
     }
@@ -3897,11 +4350,27 @@ public class NodeEditorScreen extends Screen {
                                       double thr) {
         double dx = Math.abs(x2 - x1), co = Math.max(30, dx / 2);
         double cx1 = x1 + co, cy1 = y1, cx2 = x2 - co, cy2 = y2;
-        for (int i = 0; i <= 32; i++) {
-            double t = i / 32.0, mt = 1 - t;
+        double thrSq = thr * thr;
+        double prevPx = x1, prevPy = y1;
+        for (int i = 1; i <= 32; i++) {
+            double t = i / 32.0, mt = 1.0 - t;
             double px = mt*mt*mt*x1 + 3*mt*mt*t*cx1 + 3*mt*t*t*cx2 + t*t*t*x2;
             double py = mt*mt*mt*y1 + 3*mt*mt*t*cy1 + 3*mt*t*t*cy2 + t*t*t*y2;
-            if ((mx - px) * (mx - px) + (my - py) * (my - py) < thr * thr) return true;
+            double segDx = px - prevPx;
+            double segDy = py - prevPy;
+            double segLenSq = segDx * segDx + segDy * segDy;
+            if (segLenSq > 1e-6) {
+                double u = Math.max(0.0, Math.min(1.0, ((mx - prevPx) * segDx + (my - prevPy) * segDy) / segLenSq));
+                double closeX = prevPx + u * segDx;
+                double closeY = prevPy + u * segDy;
+                double distSq = (mx - closeX) * (mx - closeX) + (my - closeY) * (my - closeY);
+                if (distSq <= thrSq) return true;
+            } else {
+                double distSq = (mx - px) * (mx - px) + (my - py) * (my - py);
+                if (distSq <= thrSq) return true;
+            }
+            prevPx = px;
+            prevPy = py;
         }
         return false;
     }
@@ -3922,6 +4391,15 @@ public class NodeEditorScreen extends Screen {
         }
     }
 
+    private static void emitQuad(com.mojang.blaze3d.vertex.VertexConsumer consumer, org.joml.Matrix4f mat,
+                                 double x1, double y1, double x2, double y2,
+                                 double x3, double y3, double x4, double y4, int color) {
+        consumer.addVertex(mat, (float) x1, (float) y1, 0.0f).setColor(color);
+        consumer.addVertex(mat, (float) x2, (float) y2, 0.0f).setColor(color);
+        consumer.addVertex(mat, (float) x3, (float) y3, 0.0f).setColor(color);
+        consumer.addVertex(mat, (float) x4, (float) y4, 0.0f).setColor(color);
+    }
+
     private void drawCreatePipe(GuiGraphics g, double cx1, double cy1,
                                 double cx2, double cy2, boolean selected) {
         drawCreatePipeGrow(g, cx1, cy1, cx2, cy2, selected, 1.0);
@@ -3929,6 +4407,8 @@ public class NodeEditorScreen extends Screen {
 
     private void drawCreatePipeGrow(GuiGraphics g, double cx1, double cy1,
                                     double cx2, double cy2, boolean selected, double growPct) {
+        if (growPct <= 0.001) return;
+
         double startX = cx1 + 3;
         double endX = cx2 - 3;
 
@@ -3937,11 +4417,8 @@ public class NodeEditorScreen extends Screen {
         double dist = Math.sqrt(dx * dx + dy * dy);
         double estLength = dist + (startX > endX ? Math.max(60, dx) : 0);
 
-        int nodeCount = this.graph != null ? this.graph.getNodes().size() : 0;
-        double complexityFactor = 1.0 + Math.max(0.0, (nodeCount - 10) / 10.0);
-        double stepSize = Math.max(1.0, 1.2 / zoom) * complexityFactor;
-        int minSteps = Math.max(4, (int)(16 / complexityFactor));
-        int steps = (int) Math.max(minSteps, estLength / stepSize);
+        double screenLength = estLength * zoom;
+        int steps = (int) Math.max(12, Math.min(48, screenLength / 10.0));
 
         double co = Math.max(30, dx / 2);
         double ccx1 = startX + co, ccy1 = cy1;
@@ -3955,24 +4432,75 @@ public class NodeEditorScreen extends Screen {
         double[] nys = new double[steps + 1];
         for (int i = 0; i <= steps; i++) {
             double t = (double) i / steps;
-            double mt = 1 - t;
+            double mt = 1.0 - t;
             nxs[i] = mt*mt*mt*startX + 3*mt*mt*t*ccx1 + 3*mt*t*t*ccx2 + t*t*t*endX;
             nys[i] = mt*mt*mt*cy1 + 3*mt*mt*t*ccy1 + 3*mt*t*t*ccy2 + t*t*t*cy2;
         }
 
-        int activeSteps = (int)((steps + 1) * growPct);
-        if (activeSteps > steps + 1) activeSteps = steps + 1;
-
-        for (int i = 0; i < activeSteps; i++) {
-            g.fill((int)nxs[i] - 2, (int)nys[i] - 2, (int)nxs[i] + 2, (int)nys[i] + 2, outlineCol);
+        double[] normX = new double[steps + 1];
+        double[] normY = new double[steps + 1];
+        for (int i = 0; i <= steps; i++) {
+            double tx, ty;
+            if (i == 0) {
+                tx = nxs[1] - nxs[0];
+                ty = nys[1] - nys[0];
+            } else if (i == steps) {
+                tx = nxs[steps] - nxs[steps - 1];
+                ty = nys[steps] - nys[steps - 1];
+            } else {
+                tx = nxs[i + 1] - nxs[i - 1];
+                ty = nys[i + 1] - nys[i - 1];
+            }
+            double len = Math.sqrt(tx * tx + ty * ty);
+            if (len > 1e-6) {
+                normX[i] = -ty / len;
+                normY[i] = tx / len;
+            } else {
+                normX[i] = 0.0;
+                normY[i] = 1.0;
+            }
         }
 
-        for (int i = 0; i < activeSteps; i++) {
-            g.fill((int)nxs[i] - 1, (int)nys[i] - 1, (int)nxs[i] + 1, (int)nys[i] + 1, coreCol);
+        double wOut = selected ? Math.max(2.5, 0.55 / zoom) : Math.max(2.1, 0.45 / zoom);
+        double wCore = selected ? Math.max(1.4, 0.30 / zoom) : Math.max(1.1, 0.25 / zoom);
+        double wHl = Math.max(0.45, 0.10 / zoom);
+
+        int activeSegments = (int) Math.round(steps * growPct);
+        if (activeSegments > steps) activeSegments = steps;
+        if (activeSegments <= 0) return;
+
+        com.mojang.blaze3d.vertex.VertexConsumer consumer = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.gui());
+        org.joml.Matrix4f mat = g.pose().last().pose();
+
+        for (int i = 0; i < activeSegments; i++) {
+            double lx1 = nxs[i] + normX[i] * wOut, ly1 = nys[i] + normY[i] * wOut;
+            double rx1 = nxs[i] - normX[i] * wOut, ry1 = nys[i] - normY[i] * wOut;
+            double lx2 = nxs[i + 1] + normX[i + 1] * wOut, ly2 = nys[i + 1] + normY[i + 1] * wOut;
+            double rx2 = nxs[i + 1] - normX[i + 1] * wOut, ry2 = nys[i + 1] - normY[i + 1] * wOut;
+            emitQuad(consumer, mat, lx1, ly1, lx2, ly2, rx2, ry2, rx1, ry1, outlineCol);
         }
 
-        for (int i = 0; i < activeSteps; i++) {
-            g.fill((int)nxs[i] - 1, (int)nys[i] - 1, (int)nxs[i], (int)nys[i], highlightCol);
+        for (int i = 0; i < activeSegments; i++) {
+            double lx1 = nxs[i] + normX[i] * wCore, ly1 = nys[i] + normY[i] * wCore;
+            double rx1 = nxs[i] - normX[i] * wCore, ry1 = nys[i] - normY[i] * wCore;
+            double lx2 = nxs[i + 1] + normX[i + 1] * wCore, ly2 = nys[i + 1] + normY[i + 1] * wCore;
+            double rx2 = nxs[i + 1] - normX[i + 1] * wCore, ry2 = nys[i + 1] - normY[i + 1] * wCore;
+            emitQuad(consumer, mat, lx1, ly1, lx2, ly2, rx2, ry2, rx1, ry1, coreCol);
+        }
+
+        if (zoom >= 0.4) {
+            for (int i = 0; i < activeSegments; i++) {
+                double ox1 = nxs[i] + normX[i] * (wCore * 0.45);
+                double oy1 = nys[i] + normY[i] * (wCore * 0.45);
+                double ox2 = nxs[i + 1] + normX[i + 1] * (wCore * 0.45);
+                double oy2 = nys[i + 1] + normY[i + 1] * (wCore * 0.45);
+
+                double lx1 = ox1 + normX[i] * wHl, ly1 = oy1 + normY[i] * wHl;
+                double rx1 = ox1 - normX[i] * wHl, ry1 = oy1 - normY[i] * wHl;
+                double lx2 = ox2 + normX[i + 1] * wHl, ly2 = oy2 + normY[i + 1] * wHl;
+                double rx2 = ox2 - normX[i + 1] * wHl, ry2 = oy2 - normY[i + 1] * wHl;
+                emitQuad(consumer, mat, lx1, ly1, lx2, ly2, rx2, ry2, rx1, ry1, highlightCol);
+            }
         }
     }
 
@@ -3987,46 +4515,67 @@ public class NodeEditorScreen extends Screen {
     }
 
     private boolean isIndexedNode(AlgoNode node) {
-        return node instanceof com.radiologistics.create.node.nodes.ServoControlNode
+        return node instanceof com.radiologistics.create.node.nodes.ServoRotationNode
             || node instanceof com.radiologistics.create.node.nodes.ServoAngleNode
+            || node instanceof com.radiologistics.create.node.nodes.ServoBearingNode
+            || node instanceof com.radiologistics.create.node.nodes.CannonRotNode
+            || node instanceof com.radiologistics.create.node.nodes.CannonInfoNode
+            || node instanceof com.radiologistics.create.node.nodes.CannonBallisticsNode
             || node instanceof com.radiologistics.create.node.nodes.GyroscopeNode
             || node instanceof com.radiologistics.create.node.nodes.GyroscopePositionNode
+            || node instanceof com.radiologistics.create.node.nodes.GyroscopeTargetNode
             || node instanceof com.radiologistics.create.node.nodes.ScreenNode
-            || node instanceof com.radiologistics.create.node.nodes.CameraScreenNode;
+            || node instanceof com.radiologistics.create.node.nodes.CameraNode
+            || node instanceof com.radiologistics.create.node.nodes.CameraScreenNode
+            || node instanceof com.radiologistics.create.node.nodes.DisplayLinkNode;
     }
 
     private int getIndexedNodeValue(AlgoNode node) {
-        if (node instanceof com.radiologistics.create.node.nodes.ServoControlNode scn) return scn.getServoIndex();
+        if (node instanceof com.radiologistics.create.node.nodes.ServoRotationNode srn) return srn.getServoIndex();
         if (node instanceof com.radiologistics.create.node.nodes.ServoAngleNode san) return san.getServoIndex();
+        if (node instanceof com.radiologistics.create.node.nodes.ServoBearingNode sbn) return sbn.getBearingIndex();
+        if (node instanceof com.radiologistics.create.node.nodes.CannonRotNode crn) return crn.getCannonIndex();
+        if (node instanceof com.radiologistics.create.node.nodes.CannonInfoNode cin) return cin.getCannonIndex();
+        if (node instanceof com.radiologistics.create.node.nodes.CannonBallisticsNode cbn) return cbn.getCannonIndex();
         if (node instanceof com.radiologistics.create.node.nodes.GyroscopeNode gn) return gn.getGyroIndex();
         if (node instanceof com.radiologistics.create.node.nodes.GyroscopePositionNode gpn) return gpn.getGyroIndex();
+        if (node instanceof com.radiologistics.create.node.nodes.GyroscopeTargetNode gtn) return gtn.getGyroIndex();
         if (node instanceof com.radiologistics.create.node.nodes.ScreenNode sn) return sn.getScreenIndex();
+        if (node instanceof com.radiologistics.create.node.nodes.CameraNode cn) return cn.getCameraIndex();
         if (node instanceof com.radiologistics.create.node.nodes.CameraScreenNode csn) return csn.getScreenIndex();
+        if (node instanceof com.radiologistics.create.node.nodes.DisplayLinkNode dln) return dln.getLinkIndex();
         return 0;
     }
 
     private void setIndexedNodeValue(AlgoNode node, int val) {
-        if (node instanceof com.radiologistics.create.node.nodes.ServoControlNode scn) scn.setServoIndex(val);
+        if (node instanceof com.radiologistics.create.node.nodes.ServoRotationNode srn) srn.setServoIndex(val);
         if (node instanceof com.radiologistics.create.node.nodes.ServoAngleNode san) san.setServoIndex(val);
+        if (node instanceof com.radiologistics.create.node.nodes.ServoBearingNode sbn) sbn.setBearingIndex(val);
+        if (node instanceof com.radiologistics.create.node.nodes.CannonRotNode crn) crn.setCannonIndex(val);
+        if (node instanceof com.radiologistics.create.node.nodes.CannonInfoNode cin) cin.setCannonIndex(val);
+        if (node instanceof com.radiologistics.create.node.nodes.CannonBallisticsNode cbn) cbn.setCannonIndex(val);
         if (node instanceof com.radiologistics.create.node.nodes.GyroscopeNode gn) gn.setGyroIndex(val);
         if (node instanceof com.radiologistics.create.node.nodes.GyroscopePositionNode gpn) gpn.setGyroIndex(val);
+        if (node instanceof com.radiologistics.create.node.nodes.GyroscopeTargetNode gtn) gtn.setGyroIndex(val);
         if (node instanceof com.radiologistics.create.node.nodes.ScreenNode sn) sn.setScreenIndex(val);
+        if (node instanceof com.radiologistics.create.node.nodes.CameraNode cn) cn.setCameraIndex(val);
         if (node instanceof com.radiologistics.create.node.nodes.CameraScreenNode csn) csn.setScreenIndex(val);
+        if (node instanceof com.radiologistics.create.node.nodes.DisplayLinkNode dln) dln.setLinkIndex(val);
     }
 
     private void cycleNodeIndex(AlgoNode node) {
-        if (node instanceof com.radiologistics.create.node.nodes.ServoControlNode scn) {
+        if (node instanceof com.radiologistics.create.node.nodes.ServoRotationNode srn) {
             pushUndoState();
             List<Integer> indices = getConnectedServoIndices();
             if (indices.isEmpty()) {
-                scn.setServoIndex(0);
+                srn.setServoIndex(0);
             } else {
-                int current = scn.getServoIndex();
+                int current = srn.getServoIndex();
                 int idx = indices.indexOf(current);
                 if (idx == -1) {
-                    scn.setServoIndex(indices.get(0));
+                    srn.setServoIndex(indices.get(0));
                 } else {
-                    scn.setServoIndex(indices.get((idx + 1) % indices.size()));
+                    srn.setServoIndex(indices.get((idx + 1) % indices.size()));
                 }
             }
             playClickSound();
@@ -4042,6 +4591,66 @@ public class NodeEditorScreen extends Screen {
                     san.setServoIndex(indices.get(0));
                 } else {
                     san.setServoIndex(indices.get((idx + 1) % indices.size()));
+                }
+            }
+            playClickSound();
+        } else if (node instanceof com.radiologistics.create.node.nodes.ServoBearingNode sbn) {
+            pushUndoState();
+            List<Integer> indices = getConnectedServoBearingIndices();
+            if (indices.isEmpty()) {
+                sbn.setBearingIndex(0);
+            } else {
+                int current = sbn.getBearingIndex();
+                int idx = indices.indexOf(current);
+                if (idx == -1) {
+                    sbn.setBearingIndex(indices.get(0));
+                } else {
+                    sbn.setBearingIndex(indices.get((idx + 1) % indices.size()));
+                }
+            }
+            playClickSound();
+        } else if (node instanceof com.radiologistics.create.node.nodes.CannonRotNode crn) {
+            pushUndoState();
+            List<Integer> indices = getConnectedCannonIndices();
+            if (indices.isEmpty()) {
+                crn.setCannonIndex(0);
+            } else {
+                int current = crn.getCannonIndex();
+                int idx = indices.indexOf(current);
+                if (idx == -1) {
+                    crn.setCannonIndex(indices.get(0));
+                } else {
+                    crn.setCannonIndex(indices.get((idx + 1) % indices.size()));
+                }
+            }
+            playClickSound();
+        } else if (node instanceof com.radiologistics.create.node.nodes.CannonInfoNode cin) {
+            pushUndoState();
+            List<Integer> indices = getConnectedCannonIndices();
+            if (indices.isEmpty()) {
+                cin.setCannonIndex(0);
+            } else {
+                int current = cin.getCannonIndex();
+                int idx = indices.indexOf(current);
+                if (idx == -1) {
+                    cin.setCannonIndex(indices.get(0));
+                } else {
+                    cin.setCannonIndex(indices.get((idx + 1) % indices.size()));
+                }
+            }
+            playClickSound();
+        } else if (node instanceof com.radiologistics.create.node.nodes.CannonBallisticsNode cbn) {
+            pushUndoState();
+            List<Integer> indices = getConnectedCannonIndices();
+            if (indices.isEmpty()) {
+                cbn.setCannonIndex(0);
+            } else {
+                int current = cbn.getCannonIndex();
+                int idx = indices.indexOf(current);
+                if (idx == -1) {
+                    cbn.setCannonIndex(indices.get(0));
+                } else {
+                    cbn.setCannonIndex(indices.get((idx + 1) % indices.size()));
                 }
             }
             playClickSound();
@@ -4075,6 +4684,21 @@ public class NodeEditorScreen extends Screen {
                 }
             }
             playClickSound();
+        } else if (node instanceof com.radiologistics.create.node.nodes.GyroscopeTargetNode gtn) {
+            pushUndoState();
+            List<Integer> indices = getConnectedGyroIndices();
+            if (indices.isEmpty()) {
+                gtn.setGyroIndex(0);
+            } else {
+                int current = gtn.getGyroIndex();
+                int idx = indices.indexOf(current);
+                if (idx == -1) {
+                    gtn.setGyroIndex(indices.get(0));
+                } else {
+                    gtn.setGyroIndex(indices.get((idx + 1) % indices.size()));
+                }
+            }
+            playClickSound();
         } else if (node instanceof com.radiologistics.create.node.nodes.ScreenNode sn) {
             pushUndoState();
             List<Integer> indices = getConnectedScreenIndices();
@@ -4087,6 +4711,21 @@ public class NodeEditorScreen extends Screen {
                     sn.setScreenIndex(indices.get(0));
                 } else {
                     sn.setScreenIndex(indices.get((idx + 1) % indices.size()));
+                }
+            }
+            playClickSound();
+        } else if (node instanceof com.radiologistics.create.node.nodes.CameraNode cn) {
+            pushUndoState();
+            List<Integer> indices = getConnectedCameraIndices();
+            if (indices.isEmpty()) {
+                cn.setCameraIndex(0);
+            } else {
+                int current = cn.getCameraIndex();
+                int idx = indices.indexOf(current);
+                if (idx == -1) {
+                    cn.setCameraIndex(indices.get(0));
+                } else {
+                    cn.setCameraIndex(indices.get((idx + 1) % indices.size()));
                 }
             }
             playClickSound();
@@ -4105,13 +4744,29 @@ public class NodeEditorScreen extends Screen {
                 }
             }
             playClickSound();
+        } else if (node instanceof com.radiologistics.create.node.nodes.DisplayLinkNode dln) {
+            pushUndoState();
+            List<Integer> indices = getConnectedDisplayLinkIndices();
+            if (indices.isEmpty()) {
+                dln.setLinkIndex((dln.getLinkIndex() + 1) % 8);
+            } else {
+                int current = dln.getLinkIndex();
+                int idx = indices.indexOf(current);
+                if (idx == -1) {
+                    dln.setLinkIndex(indices.get(0));
+                } else {
+                    dln.setLinkIndex(indices.get((idx + 1) % indices.size()));
+                }
+            }
+            playClickSound();
         }
     }
 
     private int propRowCount(AlgoNode node) {
         if (isIndexedNode(node)) return 0;
         if (node instanceof com.radiologistics.create.node.nodes.CommentNode
-                || node instanceof HelmetScreenNode) return 0;
+                || node instanceof HelmetScreenNode
+                || node instanceof com.radiologistics.create.node.nodes.HelmetAudiosetNode) return 0;
 
         if (node instanceof EqualNode || node instanceof NotEqualNode
                 || node instanceof GreaterThanNode || node instanceof LessThanNode
@@ -4124,6 +4779,9 @@ public class NodeEditorScreen extends Screen {
                 || node instanceof ActiveTargetNode
                 || node instanceof com.radiologistics.create.node.nodes.RandomNode
                 || node instanceof com.radiologistics.create.node.nodes.DegreeVectorNode
+                || node instanceof com.radiologistics.create.node.nodes.PosToRotNode
+                || node instanceof com.radiologistics.create.node.nodes.RotToPosNode
+                || node instanceof com.radiologistics.create.node.nodes.DistanceNode
                 || node instanceof DisplayLinkNode
                 || node instanceof TextSplitNode
                 || node instanceof TextJoinNode
@@ -4152,19 +4810,19 @@ public class NodeEditorScreen extends Screen {
             case "number"                 -> 0xFF7F8485;
             case "text"                   -> 0xFFC8963E;
             case "comment"                -> 0xFF5F5A57;
-            case "equal","not_equal"      -> 0xFFB76D55;
+            case "equal","not","not_equal" -> 0xFFB76D55;
             case "greater_than","less_than" -> 0xFFB76D55;
             case "or","and"               -> 0xFFB76D55;
             case "add","subtract","multiply","divide" -> 0xFF7F8485;
             case "floor","sqrt","square"  -> 0xFF7F8485;
             case "atan2"                  -> 0xFF7F8485;
             case "invert","abs"           -> 0xFF7F8485;
-            case "sin","cos","tan","ctg","random","degree_vector"  -> 0xFF7F8485;
+            case "sin","cos","tan","ctg","random","degree_vector","pos_to_rot","rot_to_pos","distance","pid" -> 0xFF7F8485;
             case "if"                     -> 0xFFB76D55;
             case "redstone_output"        -> 0xFF9E2A2B;
             case "jammer"                 -> 0xFF9E2A2B;
             case "link_input","link_output" -> 0xFFD2691E;
-            case "gyroscope","gyroscope_position" -> 0xFF5C3C6B;
+            case "gyroscope","gyroscope_position","gyroscope_target" -> 0xFF5C3C6B;
             case "antenna_output" -> 0xFF4F6E80;
             case "variable","set_variable","get_list","set_list"-> 0xFFC97C8E;
             case "active_target","detected_objects","custom_target" -> 0xFF5C3C6B;
@@ -4173,90 +4831,245 @@ public class NodeEditorScreen extends Screen {
             case "text_viewer"            -> 0xFFC8963E;
             case "display_link"           -> 0xFFC8963E;
             case "text_split","text_join","text_speak","sound_play","microphone","audio_play" -> 0xFFC8963E;
-            case "helmet_pos","helmet_rotation","helmet_screen" -> 0xFFC8963E;
-            case "camera","screen","display_board","camera_screen","servo_control","servo_angle" -> 0xFFC8963E;
+            case "camera","screen","display_board","camera_screen","servo_rotation","servo_control","servo_angle","servo_bearing" -> 0xFFC8963E;
             case "cannon_rot"             -> 0xFF5C3C6B;
             case "gizmos_2d","gizmos_3d","gizmos_combine","gizmos_view" -> 0xFFB76D55;
             default                       -> 0xFF5F5A57;
         };
     }
 
-    private String nodeTitle(String type) {
+    public static String getClientLanguage() {
+        try {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc != null && mc.getLanguageManager() != null) {
+                String sel = mc.getLanguageManager().getSelected();
+                if (sel != null) return sel.toLowerCase(Locale.ROOT);
+            }
+        } catch (Throwable ignored) {}
+        return "en_us";
+    }
+
+    public static boolean isLanguageUa() {
+        String l = getClientLanguage();
+        return l.contains("uk") || l.contains("ua");
+    }
+
+    public static boolean isLanguageRu() {
+        String l = getClientLanguage();
+        return l.contains("ru");
+    }
+
+    public static String tr(String key, String ua, String ru, String en) {
+        try {
+            String val = Component.translatable(key).getString();
+            if (val != null && !val.equals(key) && !val.startsWith("radiologistics.") && !val.startsWith("gui.radiologistics.")) {
+                return val;
+            }
+        } catch (Throwable ignored) {}
+        if (isLanguageUa()) return ua;
+        if (isLanguageRu()) return ru;
+        return en;
+    }
+
+    private String getSectionHeaderTitle(String title) {
+        return switch (title) {
+            case "CONSTANTS"       -> tr("radiologistics.gui.section.constants", "КОНСТАНТИ", "КОНСТАНТЫ", "CONSTANTS");
+            case "LOGIC"           -> tr("radiologistics.gui.section.logic", "ЛОГІКА", "ЛОГИКА", "LOGIC");
+            case "MATHEMATICS"     -> tr("radiologistics.gui.section.math", "МАТЕМАТИКА", "МАТЕМАТИКА", "MATHEMATICS");
+            case "TEXT OPS"        -> tr("radiologistics.gui.section.text", "ТЕКСТ", "ТЕКСТ", "TEXT OPS");
+            case "SIGNALS"         -> tr("radiologistics.gui.section.signals", "СИГНАЛИ", "СИГНАЛЫ", "SIGNALS");
+            case "LINK CONTROLLER" -> tr("radiologistics.gui.section.link", "РЕДСТОУН ЛІНКИ", "РЕДСТОУН ЛИНКИ", "LINK CONTROLLER");
+            case "GYROSCOPE"       -> tr("radiologistics.gui.section.gyro", "ГІРОСКОП", "ГИРОСКОП", "GYROSCOPE");
+            case "SERVO MOTOR"     -> tr("radiologistics.gui.section.servo", "СЕРВОМОТОР", "СЕРВОМОТОР", "SERVO MOTOR");
+            case "HELMET"          -> tr("radiologistics.gui.section.helmet", "ШОЛОМ", "ШЛЕМ", "HELMET");
+            case "AUDIO"           -> tr("radiologistics.gui.section.audio", "АУДІО", "АУДИО", "AUDIO");
+            case "MEDIA"           -> tr("radiologistics.gui.section.media", "МЕДІА ТА ЕКРАНИ", "МЕДИА И ЭКРАНЫ", "MEDIA");
+            case "GIZMOS"          -> tr("radiologistics.gui.section.gizmos", "ГІЗМОС", "ГИЗМОС", "GIZMOS");
+            case "CANNON"          -> tr("radiologistics.gui.section.cannon", "ГАРМАТИ", "ПУШКИ", "CANNON");
+            case "VIEWERS"         -> tr("radiologistics.gui.section.viewers", "ДИСПЛЕЇ", "ДИСПЛЕИ", "VIEWERS");
+            case "VARS"            -> tr("radiologistics.gui.section.vars", "ЗМІННІ", "ПЕРЕМЕННЫЕ", "VARS");
+            default                -> title;
+        };
+    }
+
+    private String getCardTitle(String type, String defaultLabel) {
+        if (defaultLabel != null && defaultLabel.startsWith("Display Board ")) {
+            String coords = defaultLabel.substring("Display Board ".length());
+            return isLanguageUa() ? "Табло " + coords : (isLanguageRu() ? "Табло " + coords : defaultLabel);
+        }
         return switch (type) {
-            case "signal"          -> "Signal";
+            case "bool"                     -> "Bool";
+            case "comment"                  -> tr("radiologistics.card.comment", "Коментар", "Комментарий", "Comment");
+            case "number"                   -> tr("radiologistics.card.number", "Число", "Число", "Number");
+            case "text"                     -> tr("radiologistics.card.text", "Текст", "Текст", "Text");
+            case "equal"                    -> tr("radiologistics.card.equal", "Рівно", "Равно", "Equal");
+            case "not"                      -> tr("radiologistics.card.not", "Не (!)", "Не (!)", "Not");
+            case "greater_than"             -> ">";
+            case "less_than"                -> "<";
+            case "and"                      -> tr("radiologistics.card.and", "І (And)", "И (And)", "And");
+            case "or"                       -> tr("radiologistics.card.or", "Або (Or)", "Или (Or)", "Or");
+            case "if"                       -> tr("radiologistics.card.if", "Якщо (If)", "Если (If)", "If");
+            case "add"                      -> tr("radiologistics.card.add", "Додати (+)", "Сложить (+)", "Add");
+            case "subtract"                 -> tr("radiologistics.card.subtract", "Відняти (−)", "Вычесть (−)", "Subtract");
+            case "multiply"                 -> tr("radiologistics.card.multiply", "Помножити (×)", "Умножить (×)", "Multiply");
+            case "divide"                   -> tr("radiologistics.card.divide", "Поділити (÷)", "Разделить (÷)", "Divide");
+            case "abs"                      -> tr("radiologistics.card.abs", "Модуль |x|", "Модуль |x|", "Abs");
+            case "invert"                   -> tr("radiologistics.card.invert", "Інверсія −x", "Инверсия −x", "Invert");
+            case "floor"                    -> tr("radiologistics.card.floor", "Округлення", "Округление", "Floor");
+            case "square"                   -> tr("radiologistics.card.square", "Квадрат x²", "Квадрат x²", "Square");
+            case "sqrt"                     -> tr("radiologistics.card.sqrt", "Корінь √", "Корень √", "Sqrt");
+            case "sin"                      -> "Sin";
+            case "cos"                      -> "Cos";
+            case "tan"                      -> "Tan";
+            case "ctg"                      -> "Ctg";
+            case "atan2"                    -> "Atan2";
+            case "random"                   -> tr("radiologistics.card.random", "Випадкове", "Случайное", "Random");
+            case "degree_vector"            -> tr("radiologistics.card.degree_vector", "Різниця кутів", "Разность углов", "Deg Vector");
+            case "pos_to_rot"               -> tr("radiologistics.card.pos_to_rot", "Поз. в кут", "Поз. в угол", "Pos to rot");
+            case "rot_to_pos"               -> tr("radiologistics.card.rot_to_pos", "Кут у поз.", "Угол в поз.", "Rot to pos");
+            case "distance"                 -> tr("radiologistics.card.distance", "Відстань", "Расстояние", "Distance");
+            case "pid"                      -> tr("radiologistics.card.pid", "PID-регулятор", "PID-регулятор", "PID Controller");
+            case "custom"                   -> tr("radiologistics.card.custom", "Кастомна нода", "Кастомная нода", "Custom Node");
+            case "text_join"                -> tr("radiologistics.card.text_join", "З'єднати текст", "Объединить", "Text Join");
+            case "text_split"               -> tr("radiologistics.card.text_split", "Розділити текст", "Разделить", "Text Split");
+            case "bool_viewer"              -> tr("radiologistics.card.bool_viewer", "Bool екран", "Bool экран", "Bool View");
+            case "number_viewer"            -> tr("radiologistics.card.number_viewer", "Число екран", "Число экран", "Num View");
+            case "text_viewer"              -> tr("radiologistics.card.text_viewer", "Текст екран", "Текст экран", "Text View");
+            case "signal"                   -> tr("radiologistics.card.signal", "Радіосигнал", "Радиосигнал", "Signal");
+            case "antenna_output"           -> tr("radiologistics.card.antenna_output", "Відправити", "Отправить", "Send Signal");
+            case "jammer"                   -> tr("radiologistics.card.jammer", "Глушник", "Глушитель", "Jammer");
+            case "active_target"            -> tr("radiologistics.card.active_target", "Активна ціль", "Активная цель", "Active Target");
+            case "detected_objects"         -> tr("radiologistics.card.detected_objects", "Всі об'єкти", "Все объекты", "Detected Objects");
+            case "custom_target"            -> tr("radiologistics.card.custom_target", "Власна ціль", "Своя цель", "Custom Target");
+            case "redstone_output"          -> tr("radiologistics.card.redstone_output", "Редстоун вихід", "Редстоун выход", "RS Output");
+            case "link_input"               -> tr("radiologistics.card.link_input", "Лінк вхід", "Линк вход", "Link In");
+            case "link_output"              -> tr("radiologistics.card.link_output", "Лінк вихід", "Линк выход", "Link Out");
+            case "gyroscope"                -> tr("radiologistics.card.gyroscope", "Гіроскоп", "Гироскоп", "Gyroscope");
+            case "gyroscope_position"       -> tr("radiologistics.card.gyroscope_position", "Гіро позиція", "Гиро позиция", "Gyro Position");
+            case "gyroscope_target"         -> tr("radiologistics.card.gyroscope_target", "Гіро ціль", "Гиро цель", "Gyro Target");
+            case "servo_rotation"           -> tr("radiologistics.card.servo_rotation", "Швидкість серво", "Скорость серво", "Servo rotation");
+            case "servo_angle"              -> tr("radiologistics.card.servo_angle", "Кут серво", "Угол серво", "Servo angle");
+            case "servo_bearing"            -> tr("radiologistics.card.servo_bearing", "Сервопідшипник", "Сервоподшипник", "Servo Bearing");
+            case "helmet_pos"               -> tr("radiologistics.card.helmet_pos", "Позиція шолома", "Позиция шлема", "Helmet Pos");
+            case "helmet_rotation"          -> tr("radiologistics.card.helmet_rotation", "Кут шолома", "Угол шлема", "Helmet Rot");
+            case "helmet_audioset", "helmet_audio" -> tr("radiologistics.card.helmet_audio", "Аудіо шолома", "Аудио шлема", "Helmet Audio");
+            case "helmet_screen"            -> tr("radiologistics.card.helmet_screen", "Екран шолома", "Экран шлема", "Helmet Screen");
+            case "audio_play"               -> tr("radiologistics.card.audio_play", "Аудіо блок", "Аудио блок", "Audio Play");
+            case "microphone"               -> tr("radiologistics.card.microphone", "Мікрофон", "Микрофон", "Microphone");
+            case "sound_play"               -> tr("radiologistics.card.sound_play", "Аудіопотік", "Аудиопоток", "Link Stream");
+            case "text_speak"               -> tr("radiologistics.card.text_speak", "Синтез мови", "Синтез речи", "Text Stream");
+            case "display_link"             -> "Display Link";
+            case "screen"                   -> tr("radiologistics.card.screen", "Прозорий екран", "Прозрачный экран", "Screen Node");
+            case "camera"                   -> tr("radiologistics.card.camera", "Зчитувач касет", "Считыватель кассет", "Cassette Reader");
+            case "camera_screen"            -> tr("radiologistics.card.camera_screen", "Екран камери", "Экран камеры", "Camera Screen");
+            case "cannon_rot"               -> tr("radiologistics.card.cannon_rot", "Кут гармати", "Угол пушки", "Cannon Rot");
+            case "cannon_info"              -> tr("radiologistics.card.cannon_info", "Інфо гармати", "Инфо пушки", "Cannon Info");
+            case "cannon_ballistics"        -> tr("radiologistics.card.cannon_ballistics", "Балістика", "Баллистика", "Cannon Ballistics");
+            case "shape"                    -> tr("radiologistics.card.shape", "Фігура", "Фигура", "Shape");
+            case "color_rgb"                -> tr("radiologistics.card.color_rgb", "Колір RGB", "Цвет RGB", "Color RGB");
+            case "gizmos_2d"                -> "Gizmos 2D";
+            case "gizmos_3d"                -> "Gizmos 3D";
+            case "gizmos_combine"           -> tr("radiologistics.card.gizmos_combine", "Злиття гізмос", "Слияние гизмос", "Gizmos Comb");
+            case "gizmos_view"              -> tr("radiologistics.card.gizmos_view", "Огляд гізмос", "Обзор гизмос", "Gizmos View");
+            case "display_board"            -> tr("radiologistics.card.display_board", "Табло", "Табло", "Display Board");
+            default                         -> defaultLabel != null ? defaultLabel : type;
+        };
+    }
+
+    private String nodeTitle(String type) {
+        if (type != null && type.startsWith("display_board_")) {
+            String coords = type.substring("display_board_".length()).replace('_', ',');
+            return isLanguageUa() ? "Табло " + coords : (isLanguageRu() ? "Табло " + coords : "Display Board " + coords);
+        }
+        return switch (type) {
+            case "signal"          -> tr("radiologistics.node.signal", "Сигнал", "Сигнал", "Signal");
             case "bool"            -> "Bool";
-            case "number"          -> "Number";
-            case "text"            -> "Text";
-            case "comment"         -> "Comment";
-            case "equal"           -> "Equal";
-            case "not_equal"       -> "≠ Not Equal";
-            case "greater_than"    -> "> Greater";
-            case "less_than"       -> "< Less";
-            case "or"              -> "Or";
-            case "and"             -> "And";
-            case "add"             -> "+ Add";
-            case "subtract"        -> "− Subtract";
-            case "multiply"        -> "× Multiply";
-            case "divide"          -> "÷ Divide";
-            case "floor"           -> "Floor";
-            case "sqrt"            -> "√ Sqrt";
-            case "square"          -> "x² Square";
+            case "number"          -> tr("radiologistics.node.number", "Число", "Число", "Number");
+            case "text"            -> tr("radiologistics.node.text", "Текст", "Текст", "Text");
+            case "comment"         -> tr("radiologistics.node.comment", "Коментар", "Комментарий", "Comment");
+            case "equal"           -> tr("radiologistics.node.equal", "= Рівно", "= Равно", "Equal");
+            case "not"             -> tr("radiologistics.node.not", "! Не", "! Не", "! Not");
+            case "not_equal"       -> tr("radiologistics.node.not_equal", "≠ Не рівно", "≠ Не равно", "≠ Not Equal");
+            case "greater_than"    -> tr("radiologistics.node.greater_than", "> Більше", "> Больше", "> Greater");
+            case "less_than"       -> tr("radiologistics.node.less_than", "< Менше", "< Меньше", "< Less");
+            case "or"              -> tr("radiologistics.node.or", "Або (Or)", "Или (Or)", "Or");
+            case "and"             -> tr("radiologistics.node.and", "І (And)", "И (And)", "And");
+            case "add"             -> tr("radiologistics.node.add", "+ Додавання", "+ Сложение", "+ Add");
+            case "subtract"        -> tr("radiologistics.node.subtract", "− Віднімання", "− Вычитание", "− Subtract");
+            case "multiply"        -> tr("radiologistics.node.multiply", "× Множення", "× Умножение", "× Multiply");
+            case "divide"          -> tr("radiologistics.node.divide", "÷ Ділення", "÷ Деление", "÷ Divide");
+            case "floor"           -> tr("radiologistics.node.floor", "Округлення", "Округление", "Floor");
+            case "sqrt"            -> tr("radiologistics.node.sqrt", "√ Корінь", "√ Корень", "√ Sqrt");
+            case "square"          -> tr("radiologistics.node.square", "x² Квадрат", "x² Квадрат", "x² Square");
             case "atan2"           -> "Atan2";
-            case "invert"          -> "Invert";
-            case "abs"             -> "Abs";
+            case "invert"          -> tr("radiologistics.node.invert", "Інверсія", "Инверсия", "Invert");
+            case "abs"             -> tr("radiologistics.node.abs", "Модуль (Abs)", "Модуль (Abs)", "Abs");
             case "sin"             -> "Sin";
             case "cos"             -> "Cos";
             case "tan"             -> "Tan";
             case "ctg"             -> "Ctg";
-            case "random"          -> "Random";
-            case "degree_vector"   -> "∠ Deg Vector";
-            case "if"              -> "If";
-            case "redstone_output" -> "RS Output";
-            case "link_input"      -> "Link Input";
-            case "link_output"     -> "Link Output";
-            case "gyroscope"       -> "Gyroscope";
-            case "gyroscope_position" -> "Gyro Position";
+            case "random"          -> tr("radiologistics.node.random", "Випадкове", "Случайное", "Random");
+            case "degree_vector"   -> tr("radiologistics.node.degree_vector", "∠ Різниця кутів", "∠ Разность углов", "∠ Deg Vector");
+            case "distance"        -> tr("radiologistics.node.distance", "Відстань", "Расстояние", "Distance");
+            case "pid"             -> tr("radiologistics.node.pid", "PID-регулятор", "PID-регулятор", "PID Controller");
+            case "pos_to_rot"      -> tr("radiologistics.node.pos_to_rot", "Поз. в кут", "Поз. в угол", "Pos to rot");
+            case "rot_to_pos"      -> tr("radiologistics.node.rot_to_pos", "Кут у поз.", "Угол в поз.", "Rot to pos");
+            case "if"              -> tr("radiologistics.node.if", "Якщо (If)", "Если (If)", "If");
+            case "custom"          -> tr("radiologistics.node.custom", "Кастомна нода", "Кастомная нода", "Custom Node");
+            case "redstone_output" -> tr("radiologistics.node.redstone_output", "Редстоун вихід", "Редстоун выход", "RS Output");
+            case "link_input"      -> tr("radiologistics.node.link_input", "Лінк вхід", "Линк вход", "Link Input");
+            case "link_output"     -> tr("radiologistics.node.link_output", "Лінк вихід", "Линк выход", "Link Output");
+            case "gyroscope"       -> tr("radiologistics.node.gyroscope", "Гіроскоп", "Гироскоп", "Gyroscope");
+            case "gyroscope_position" -> tr("radiologistics.node.gyroscope_position", "Гіро позиція", "Гиро позиция", "Gyro Position");
+            case "gyroscope_target" -> tr("radiologistics.node.gyroscope_target", "Гіро ціль", "Гиро цель", "Gyro Target");
             case "antenna_output"  -> {
+                int range = 100;
                 if (this.activeComputer != null) {
                     int antHeight = this.activeComputer.getComputerAntennaHeight();
-                    int range = antHeight == 0 ? 100 : 100 + antHeight * 150;
+                    range = antHeight == 0 ? 100 : 100 + antHeight * 150;
                     if (range > 3000) range = 3000;
-                    yield "Send Signal (" + range + "m)";
                 }
-                yield "Send Signal";
+                yield isLanguageUa() ? "Сигнал (" + range + "м)" : (isLanguageRu() ? "Сигнал (" + range + "м)" : "Send Signal (" + range + "m)");
             }
-            case "jammer"          -> "Jammer";
-            case "variable"        -> "Get Var";
-            case "set_variable"    -> "Set Var";
-            case "get_list"        -> "Get List";
-            case "set_list"        -> "Set List";
-            case "active_target"   -> "Active Target";
-            case "custom_target"   -> "Custom Target";
-            case "detected_objects" -> "Detected Objects";
-            case "bool_viewer"     -> "Bool View";
-            case "number_viewer"   -> "Num View";
-            case "text_viewer"     -> "Text View";
+            case "jammer"          -> tr("radiologistics.node.jammer", "Глушник", "Глушитель", "Jammer");
+            case "variable"        -> tr("radiologistics.node.variable", "Змінна (Get)", "Переменная (Get)", "Get Var");
+            case "set_variable"    -> tr("radiologistics.node.set_variable", "Змінна (Set)", "Переменная (Set)", "Set Var");
+            case "get_list"        -> tr("radiologistics.node.get_list", "Список (Get)", "Список (Get)", "Get List");
+            case "set_list"        -> tr("radiologistics.node.set_list", "Список (Set)", "Список (Set)", "Set List");
+            case "active_target"   -> tr("radiologistics.node.active_target", "Активна ціль", "Активная цель", "Active Target");
+            case "custom_target"   -> tr("radiologistics.node.custom_target", "Власна ціль", "Своя цель", "Custom Target");
+            case "detected_objects" -> tr("radiologistics.node.detected_objects", "Виявлені об'єкти", "Обнаруж. объекты", "Detected Objects");
+            case "bool_viewer"     -> tr("radiologistics.node.bool_viewer", "Bool дисплей", "Bool дисплей", "Bool View");
+            case "number_viewer"   -> tr("radiologistics.node.number_viewer", "Числовий дисплей", "Числовой дисплей", "Num View");
+            case "text_viewer"     -> tr("radiologistics.node.text_viewer", "Текст дисплей", "Текст дисплей", "Text View");
             case "display_link"    -> "Display Link";
-            case "text_split"      -> "Text Split";
-            case "text_join"       -> "Text Join";
-            case "text_speak"      -> "Text Stream";
-            case "sound_play"      -> "Link Stream";
-            case "microphone"      -> "Microphone";
-            case "audio_play"      -> "Audio Play";
-            case "helmet_pos"      -> "Helmet Pos";
-            case "helmet_rotation" -> "Helmet Rot";
+            case "text_split"      -> tr("radiologistics.node.text_split", "Розділити текст", "Разделить текст", "Text Split");
+            case "text_join"       -> tr("radiologistics.node.text_join", "З'єднати текст", "Объединить текст", "Text Join");
+            case "text_speak"      -> tr("radiologistics.node.text_speak", "Синтез мови", "Синтез речи", "Text Stream");
+            case "sound_play"      -> tr("radiologistics.node.sound_play", "Аудіопотік", "Аудиопоток", "Link Stream");
+            case "microphone"      -> tr("radiologistics.node.microphone", "Мікрофон", "Микрофон", "Microphone");
+            case "audio_play"      -> tr("radiologistics.node.audio_play", "Аудіо блок", "Аудио блок", "Audio Play");
+            case "helmet_pos"      -> tr("radiologistics.node.helmet_pos", "Позиція шолома", "Позиция шлема", "Helmet Pos");
+            case "helmet_rotation" -> tr("radiologistics.node.helmet_rotation", "Кут шолома", "Угол шлема", "Helmet Rot");
+            case "helmet_audioset", "helmet_audio" -> tr("radiologistics.node.helmet_audio", "Аудіо шолома", "Аудио шлема", "Helmet Audio");
             case "gizmos_2d"       -> "Gizmos 2D";
             case "gizmos_3d"       -> "Gizmos 3D";
-            case "gizmos_combine"  -> "Gizmos Combine";
-            case "gizmos_view"     -> "Gizmos View";
-            case "helmet_screen"   -> "Helmet Screen";
-            case "camera"          -> "Cassette Reader";
-            case "cannon_rot"      -> "Cannon Rot";
-            case "screen"          -> "Screen Node";
-            case "camera_screen"   -> "Camera Screen";
-            case "servo_control"   -> "Servo Ctrl";
-            case "servo_angle"     -> "Servo Angle";
-            case "display_board"   -> "Display Board";
+            case "gizmos_combine"  -> tr("radiologistics.node.gizmos_combine", "Злиття гізмос", "Слияние гизмос", "Gizmos Combine");
+            case "gizmos_view"     -> tr("radiologistics.node.gizmos_view", "Перегляд гізмос", "Просмотр гизмос", "Gizmos View");
+            case "helmet_screen"   -> tr("radiologistics.node.helmet_screen", "Екран шолома", "Экран шлема", "Helmet Screen");
+            case "camera"          -> tr("radiologistics.node.camera", "Зчитувач касет", "Считыватель кассет", "Cassette Reader");
+            case "cannon_rot"      -> tr("radiologistics.node.cannon_rot", "Кут гармати", "Угол пушки", "Cannon Rot");
+            case "cannon_info"     -> tr("radiologistics.node.cannon_info", "Інфо гармати", "Инфо пушки", "Cannon Info");
+            case "cannon_ballistics" -> tr("radiologistics.node.cannon_ballistics", "Балістика", "Баллистика", "Cannon Ballistics");
+            case "servo_bearing"   -> tr("radiologistics.node.servo_bearing", "Сервопідшипник", "Сервоподшипник", "Servo Bearing");
+            case "screen"          -> tr("radiologistics.node.screen", "Прозорий екран", "Прозрачный экран", "Screen Node");
+            case "camera_screen"   -> tr("radiologistics.node.camera_screen", "Екран камери", "Экран камеры", "Camera Screen");
+            case "servo_rotation"  -> tr("radiologistics.node.servo_rotation", "Швидкість серво", "Скорость серво", "Servo rotation");
+            case "servo_control"   -> tr("radiologistics.node.servo_control", "Керування серво", "Управление серво", "Servo Ctrl");
+            case "servo_angle"     -> tr("radiologistics.node.servo_angle", "Кут сервомотора", "Угол сервомотора", "Servo Angle");
+            case "display_board"   -> tr("radiologistics.node.display_board", "Табло", "Табло", "Display Board");
+            case "shape"           -> tr("radiologistics.node.shape", "Фігура", "Фигура", "Shape");
+            case "color_rgb"       -> tr("radiologistics.node.color_rgb", "Колір RGB", "Цвет RGB", "Color RGB");
             default                -> type;
         };
     }
@@ -4271,12 +5084,20 @@ public class NodeEditorScreen extends Screen {
     }
 
     private ItemStack getItemStackFromId(String id) {
+        return getItemStackFromId(id, -1);
+    }
+
+    private ItemStack getItemStackFromId(String id, int color) {
         if (id == null || id.equals("minecraft:air") || id.isBlank()) return ItemStack.EMPTY;
         try {
             net.minecraft.resources.ResourceLocation rl = net.minecraft.resources.ResourceLocation.parse(id);
             if (BuiltInRegistries.ITEM.containsKey(rl)) {
                 net.minecraft.world.item.Item item = BuiltInRegistries.ITEM.get(rl);
-                return new ItemStack(item);
+                ItemStack stack = new ItemStack(item);
+                if (color != -1) {
+                    stack.set(net.minecraft.core.component.DataComponents.DYED_COLOR, new net.minecraft.world.item.component.DyedItemColor(color, true));
+                }
+                return stack;
             }
         } catch (Exception ignored) {}
         return ItemStack.EMPTY;
@@ -4381,12 +5202,12 @@ public class NodeEditorScreen extends Screen {
     private void handleFileDialogSubmit() {
         String filename = inlineBox.getValue().trim();
         if (filename.isEmpty()) {
-            fileDialogError = "Name cannot be empty";
+            fileDialogError = tr("radiologistics.gui.name_empty", "Назва не може бути порожньою", "Название не может быть пустым", "Name cannot be empty");
             return;
         }
         filename = filename.replaceAll("[^a-zA-Z0-9_\\-]", "");
         if (filename.isEmpty()) {
-            fileDialogError = "Invalid name";
+            fileDialogError = tr("radiologistics.gui.invalid_name", "Неприпустима назва", "Недопустимое название", "Invalid name");
             return;
         }
 
@@ -4403,12 +5224,12 @@ public class NodeEditorScreen extends Screen {
                 java.nio.file.Files.writeString(file.toPath(), snbt, java.nio.charset.StandardCharsets.UTF_8);
                 closeFileDialog();
             } catch (Exception e) {
-                fileDialogError = "Failed to export: " + e.getMessage();
+                fileDialogError = tr("radiologistics.gui.export_failed", "Помилка експорту: ", "Ошибка экспорта: ", "Failed to export: ") + e.getMessage();
             }
         } else {
             try {
                 if (!file.exists()) {
-                    fileDialogError = "File not found";
+                    fileDialogError = tr("radiologistics.gui.file_not_found", "Файл не знайдено", "Файл не найден", "File not found");
                     return;
                 }
                 String snbt = java.nio.file.Files.readString(file.toPath(), java.nio.charset.StandardCharsets.UTF_8);
@@ -4449,7 +5270,7 @@ public class NodeEditorScreen extends Screen {
                 selectedNodeIds.clear();
                 closeFileDialog();
             } catch (Exception e) {
-                fileDialogError = "Failed to import: " + e.getMessage();
+                fileDialogError = tr("radiologistics.gui.import_failed", "Помилка імпорту: ", "Ошибка импорта: ", "Failed to import: ") + e.getMessage();
             }
         }
     }
@@ -4639,278 +5460,16 @@ public class NodeEditorScreen extends Screen {
         }
     }
 
-    private String getConciseDescription(String type, boolean isUa) {
-        return switch (type) {
-            case "signal" -> isUa
-                ? "Зчитує силу та значення бездротового радіосигналу на вибраному каналі. Використовується для побудови систем віддаленого контролю та радіоприймачів."
-                : "Reads wireless signal strength and value on the selected channel. Used to build remote monitoring systems and radio receivers.";
-            case "bool" -> isUa
-                ? "Логічна константа (TRUE/FALSE). Використовується для ручного встановлення перемикачів, активації умов чи блокувальних ліній."
-                : "A constant boolean (TRUE/FALSE). Used to manually set toggle switches, conditional triggers, or override logic lines.";
-            case "number" -> isUa
-                ? "Числова константа (підтримує десяткові дроби). Використовується для статичних налаштувань лімітів швидкості, затримок чи координат."
-                : "A constant numeric value (supports decimals). Used to hardcode limits, speed variables, coordinate offsets, or timers.";
-            case "text" -> isUa
-                ? "Текстова константа. Використовується для вказання назв радіоканалів, глобальних змінних, підписів на табло або повідомлень TTS."
-                : "A constant text string. Used to specify radio channel names, global variables, display labels, or TTS speech lines.";
-            case "add" -> isUa
-                ? "Додає два числа (A + B). Використовується для зміщення координат, об'єднання показників сенсорів або розрахунку дальності цілі."
-                : "Adds two numbers (A + B). Used to offset coordinates, combine sensor readings, or calculate target distances.";
-            case "subtract" -> isUa
-                ? "Віднімає B від A (A - B). Використовується для вимірювання відхилень кутів, відносного положення або розрахунку відстані між об'єктами."
-                : "Subtracts B from A (A - B). Used to calculate relative positions, coordinate differences, or distance between objects.";
-            case "multiply" -> isUa
-                ? "Множить два вхідні числа (A * B). Корисно для масштабування чутливості керування, переведення одиниць виміру або підсилення сигналу."
-                : "Multiplies two numbers (A * B). Useful for scaling control sensitivity, converting units, or multiplying signal strengths.";
-            case "divide" -> isUa
-                ? "Ділить число A на B (A / B). Використовується для нормалізації показників, розрахунку частот або пропорційного розподілу значень."
-                : "Divides A by B (A / B). Used to normalize values, compute ratios, or scale coordinates proportionally.";
-            case "equal" -> isUa
-                ? "Порівнює два значення на рівність, повертаючи TRUE якщо вони збігаються. Використовується для підтвердження досягнення цільової точки."
-                : "Compares two values for equality, returning TRUE if they match. Used to check if a specific state or target coordinate is reached.";
-            case "not_equal" -> isUa
-                ? "Повертає TRUE, якщо вхідні значення відрізняються. Корисно для тригерів виявлення змін та автоматичного скидання систем."
-                : "Returns TRUE if inputs are different. Useful for change-detection triggers or automated system reset logic.";
-            case "greater_than" -> isUa
-                ? "Повертає TRUE, якщо A більше за B. Використовується для порогів безпеки (наприклад, перевищення висоти чи небезпечна швидкість)."
-                : "Returns TRUE if A is greater than B. Used for threshold triggers like altitude limits, overload safety, or range checks.";
-            case "less_than" -> isUa
-                ? "Повертає TRUE, якщо A менше за B. Використовується для сигналізаторів низького заряду, перевірки близькості ворогів або мінімумів."
-                : "Returns TRUE if A is less than B. Used for low-fuel/energy warning triggers, close proximity checks, or minimum thresholds.";
-            case "or" -> isUa
-                ? "Логічне АБО двох Bool-значень. Повертає TRUE, якщо хоча б одна з умов виконується. Зручно для об'єднання кількох аварійних датчиків."
-                : "Logical OR of two Bool values. Returns TRUE if at least one input is TRUE. Useful for merging multiple emergency alarm lines.";
-            case "and" -> isUa
-                ? "Логічне І двох Bool-значень. Повертає TRUE, якщо ВСІ умови виконуються. Використовується як запобіжник у двофакторних системах запуску."
-                : "Logical AND of two Bool values. Returns TRUE only if all inputs are TRUE. Used for multi-condition safety interlocks.";
-            case "if" -> isUa
-                ? "Пропускає значення, якщо логічна умова є TRUE, інакше вихід залишається порожнім. Дозволяє створювати умовні розгалуження в програмах."
-                : "Passes the input value if the condition is TRUE, otherwise blocks it. Allows creating conditional logic routing in programs.";
-            case "floor" -> isUa
-                ? "Округлює число вниз до найближчого цілого. Використовується для прив'язки координат до сітки блоків перед відправкою команд."
-                : "Rounds the number down to the nearest integer. Used to align coordinates to block grids before triggering actions.";
-            case "sqrt" -> isUa
-                ? "Обчислює квадратний корінь числа. Необхідно для розрахунку гіпотенуз, євклідових відстаней між точками за формулою Піфагора."
-                : "Calculates the square root of a number. Crucial for Euclidean distance formula and geometric math.";
-            case "square" -> isUa
-                ? "Зводит число у квадрат (A^2). Використовується у розрахунках дальності та квадратичних прискорень."
-                : "Squares the input value (A^2). Commonly used in distance mathematics and quadratic scaling.";
-            case "abs" -> isUa
-                ? "Повертає абсолютне (додатне) значення числа (|A|). Дозволяє вимірювати лінійне відхилення незалежно від напрямку руху."
-                : "Returns the absolute (positive) value of a number. Allows measuring delta offset sizes regardless of positive/negative direction.";
-            case "invert" -> isUa
-                ? "Змінює знак числа на протилежний (множить на -1). Використовується для реверсування осей руху, зміни ліворуч/праворуч."
-                : "Inverts the sign of the input number. Used to reverse control axis directions or mirror coordinates.";
-            case "sin" -> isUa
-                ? "Обчислює синус кута (у градусах). Дозволяє генерувати плавні хвильові рухи, проектувати вектори або створювати автоколивні системи."
-                : "Calculates the sine of an angle in degrees. Used to program wave movements, project vectors, or create oscillating automations.";
-            case "cos" -> isUa
-                ? "Обчислює косинус кута (у градусах). Необхідно для розрахунку горизонтальних проекцій та кругових траєкторій руху."
-                : "Calculates the cosine of an angle in degrees. Essential for computing directional coordinates and circular movements.";
-            case "tan" -> isUa
-                ? "Обчислює тангенс кута. Використовується в геометрії та тригонометричному масштабуванні."
-                : "Calculates the tangent of an angle in degrees. Used in advanced geometry and trigonometric positioning.";
-            case "ctg" -> isUa
-                ? "Обчислює котангенс кута. Корисно для розширених просторових розрахунків."
-                : "Calculates the cotangent of an angle in degrees. Used in specialized geometry calculations.";
-            case "atan2" -> isUa
-                ? "Обчислює кут напрямку у градусах за координатами Y та X. Необхідно для наведення турелей та радарів на цілі."
-                : "Calculates the direction angle in degrees from Y and X coords. Essential for pointing turrets and radars at specific targets.";
-            case "random" -> isUa
-                ? "Генерує випадкове число у вказаному діапазоні. Застосовується для хаотичного патрулювання, шумів або випадкових інтервалів."
-                : "Generates a random number within limits. Used for random turret sweep patterns, delays, or decorative graphic noise.";
-            case "degree_vector" -> isUa
-                ? "Обчислює найкоротшу кутову різницю (-180..180 градусів) між двома напрямками. Запобігає обертанню турелі на 360 градусів."
-                : "Calculates the shortest angle delta (-180 to 180 degrees) between angles. Crucial for smooth, short turret rotation sweeps.";
-            case "variable" -> isUa
-                ? "Зчитує значення глобальної змінної за її назвою. Дозволяє передавати дані між різними комп'ютерними програмами."
-                : "Reads the value of a global variable by name. Enables sharing states and telemetry between different computers.";
-            case "set_variable" -> isUa
-                ? "Записує значення у глобальну змінну. Використовується для запам'ятовування станів, накопичення лічильників та збереження цілей."
-                : "Writes a value to a global variable. Used to store states, increment counters, or remember target coordinates.";
-            case "get_list" -> isUa
-                ? "Зчитує значення зі списку (JSON-карти) за вказаним ключем."
-                : "Reads a value from a list (JSON map) by key.";
-            case "set_list" -> isUa
-                ? "Записує пару ключ-значення у список (JSON-карту) при надходженні сигналу події."
-                : "Writes a key-value pair to a list (JSON map) on an event signal.";
-            case "custom" -> isUa
-                ? "Вузол з формулами користувача. Обчислює вирази за JSON-схемою."
-                : "A custom node evaluating custom math formulas from a JSON schema.";
-            case "bool_viewer" -> isUa
-                ? "Відображає логічний стан порту у вигляді кольорового світлодіода. Допомагає візуально відлагоджувати логіку роботи."
-                : "Displays boolean port status as a colored indicator light. Helpful for debugging logical flows in real-time.";
-            case "number_viewer" -> isUa
-                ? "Відображає числове значення порту на панелі ноди. Використовується для моніторингу сенсорів та обчислень в реальному часі."
-                : "Displays the numeric port value directly on the node. Used to monitor coordinates, speeds, or calculations.";
-            case "text_viewer" -> isUa
-                ? "Відображає текстовий рядок порту. Зручно для швидкої перевірки каналів, імен змінних або вихідних повідомлень."
-                : "Displays text port value. Convenient for verifying channel names, active variables, or output message content.";
-            case "text_split" -> isUa
-                ? "Розділяє вхідний текст за обраним символом та видає шматок під вказаним індексом. Декодує складні пакети даних."
-                : "Splits text by separator.";
-            case "text_join" -> isUa
-                ? "Об'єднує два тексти в один. Дозволяє динамічно збирати інформаційні рядки, наприклад: 'Висота: ' + число."
-                : "Joins two text strings.";
-            case "text_speak" -> isUa
-                ? "Створює TTS (Text-to-Speech) голосовий потік з тексту. Дозволяє комп'ютеру озвучувати тривоги та інструкції."
-                : "Generates a TTS (Text-to-Speech) voice stream from text. Allows the computer to speak alarms or instructions in-world.";
-            case "sound_play" -> isUa
-                ? "Завантажує зовнішній аудіопотік з MP3 URL-посилання. Дозволяє транслювати сирени, радіо або звукові ефекти."
-                : "Loads an external audio stream from an MP3 URL. Allows broadcasting sirens, music streams, or voice warnings.";
-            case "microphone" -> isUa
-                ? "Зчитує голосове мовлення з мікрофонів гравців навколо комп'ютера. Дозволяє створювати системи зв'язку та рації."
-                : "Captures in-game voice chat from players near the microphone block. Used to build intercoms or radio systems.";
-            case "audio_play" -> isUa
-                ? "Керує підключеним модулем Audio Play для трансляції аудіопотоку у світ. Підтримує голос гравців, TTS та інтернет-радіо."
-                : "Controls the linked Audio Play block, playing the audio stream. Supports player voice, TTS streams, and MP3 links.";
-            case "link_input" -> isUa
-                ? "Отримує бездротовий сигнал червоного каменю від мережі Create Redstone Link. Створює віддалені вимикачі."
-                : "Receives wireless signals from the Create Redstone Link network. Enables wireless remote controller logic.";
-            case "link_output" -> isUa
-                ? "Надсилає бездротовий сигнал у мережу Create Redstone Link. Дозволяє комп'ютеру дистанційно активувати механізми."
-                : "Sends wireless signals to the Create Redstone Link network. Allows the computer to trigger remote machines.";
-            case "antenna_output" -> isUa
-                ? "Надсилає структуровані пакети даних через підключену антену на вказаний радіоканал. Основа бездротових радарів."
-                : "Transmits structured data packets on a radio channel via the linked Antenna module. Critical for wireless coordinates transmission.";
-            case "redstone_output" -> isUa
-                ? "Подає аналоговий сигнал червоного каменю (0-15) на фізичні порти комп'ютера. Використовується для плавного керування двигунами."
-                : "Outputs analog redstone power (0-15) to the computer's ports. Used to control speed levels or signal indicator lamps.";
-            case "gyroscope" -> isUa
-                ? "Вимірює поточні кути нахилу (Pitch, Yaw, Roll) летючого корабля чи машини. Необхідно для систем автопілоту та автостабілізації."
-                : "Measures current rotation angles (Pitch, Yaw, Roll) of a moving ship or carriage. Needed for stabilization flight systems.";
-            case "gyroscope_position" -> isUa
-                ? "Вимірює поточні координати XYZ рухомої платформи. Потрібно для навігації та автоматичного повернення транспортів додому."
-                : "Reads the current XYZ coordinates of a moving platform. Used for vehicle navigation and automated autopilot pathfinding.";
-            case "active_target" -> isUa
-                ? "Зчитує координати цілі, захопленої радаром Create Radars. Використовується для автоматичного наведення зброї."
-                : "Reads target coordinate tracking from a Create Radar. Critical for automated defense systems and target tracking.";
-            case "custom_target" -> isUa
-                ? "Дозволяє задати власну ціль для радара за координатами."
-                : "Allows setting a custom target for the radar by coordinates.";
-            case "detected_objects" -> isUa
-                ? "Зчитує координати цілей за індексом та загальну кількість виявлених об'єктів з радара Create Radar."
-                : "Reads coordinates of targets by index and the total number of detected objects from a Create Radar.";
-            case "jammer" -> isUa
-                ? "Керує підключеним модулем Jammer для придушення радіочастот навколо. Захищає бази від ворожого сканування."
-                : "Controls the linked Jammer block. Jams and disables nearby wireless signals to protect against remote tracking.";
-            case "screen" -> isUa
-                ? "Передає графічний інтерфейс та об'єкти на підключений прозорий екран Transparent Screen."
-                : "Sends graphic layouts and camera video feeds to the linked Transparent Screen block.";
-            case "gizmos_2d" -> isUa
-                ? "Створює групу плоских 2D фігур (кола, текст, лінії) у піксельних координатах. Малює приціли, інтерфейси та карти."
-                : "Creates flat 2D overlays (shapes, text, lines) using screen coordinates. Used to design target reticles or maps.";
-            case "gizmos_3d" -> isUa
-                ? "Створює просторові 3D маркери та рамки навколо точок у світі. Позначає цілі, межі чанків та небезпечні зони."
-                : "Creates 3D bounding boxes and line markers anchored in the world. Displays target markers or waypoint lines.";
-            case "gizmos_combine" -> isUa
-                ? "Об'єднує декілька графічних груп (наприклад, 2D приціл та 3D маркери) в один пакет для виведення на екран."
-                : "Combines multiple graphics groups (e.g. 2D overlay and 3D coordinate boxes) into a single packet to display.";
-            case "gizmos_view" -> isUa
-                ? "Створює віджет трансляції зображення з камери Vista. Дозволяє виводити камери спостереження на монітори бази."
-                : "Creates a Camera Feed element using Vista camera streams to display live surveillance feeds on base monitors.";
-            case "helmet_pos" -> isUa
-                ? "Визначає координати XYZ гравця, який носить шолом. Використовується для фокусування систем захисту на гравцеві."
-                : "Reads current coordinates of the player wearing the linked Pilot Helmet. Used to follow or protect the player.";
-            case "helmet_rotation" -> isUa
-                ? "Зчитує напрямок погляду гравця в шоломі (Yaw, Pitch). Дозволяє повертати камери та турелі слідом за головою пілота."
-                : "Measures view angles of the player wearing the helmet. Perfect for head-tracking cameras and follow-mouse turrets.";
-            case "helmet_screen" -> isUa
-                ? "Надсилає графічний інтерфейс прямо на HUD-дисплей шолома пілота. Незамінно для окулярів нічного бачення та радарів шолома."
-                : "Transmits HUD layout graphics and video feeds directly to the player's Pilot Helmet screen overlay.";
-            case "color_rgb" -> isUa
-                ? "Створює код кольору із значень Red, Green, Blue (0-255). Використовується для динамічного перефарбування прицілів."
-                : "Generates a color code from Red, Green, and Blue values (0-255). Useful for custom GUI color themes and alert indicators.";
-            case "shape" -> isUa
-                ? "Створює опис графічного примітиву (прямокутник, коло, лінія, текст) для малювання у 2D гізмосах."
-                : "Defines a visual primitive (rect, circle, line, text) with settings. Passed to 2D gizmos node to render.";
-            case "camera" -> isUa
-                ? "Керує камерою Vista (Zoom, Pitch, Yaw). Використовується для систем віддаленого відеоспостереження та стеження за цілями."
-                : "Controls Vista Camera properties (Zoom, Pitch, Yaw). Used for remote surveillance, zoom sweeps, and follow targets.";
-            case "camera_screen" -> isUa
-                ? "Виводить потік з камери разом з 3D гізмосами на Transparent Screen та керує кутами нахилу й масштабуванням камери."
-                : "Outputs live camera stream overlaid with 3D gizmos to Transparent Screen, and controls camera angles and zoom.";
-            case "servo_control" -> isUa
-                ? "Задає кут повороту (-180..180 градусів) для підключеного сервомотора Servo Motor."
-                : "Commands the target rotation angle (-180 to 180 degrees) for the linked Servo Motor module.";
-            case "servo_angle" -> isUa
-                ? "Зчитує поточний реальний кут повороту підключеного сервомотора Servo Motor."
-                : "Reads the current real-time rotation angle of the linked Servo Motor module.";
-            case "cannon_rot" -> isUa
-                ? "Визначає кути наведення та команду пострілу для Cannon Mount з Create Big Cannons. Автоматизує артилерію."
-                : "Calculates targeting angles and firing commands for Create Big Cannons Mount blocks. Used to build auto-turrets.";
-            case "display_board" -> isUa
-                ? "Виводить текст на інформаційне табло Create Display Board. Використовується для вокзальних табло та дисплеїв стану реакторів."
-                : "Sends text to a Create Display Board. Perfect for train station arrival boards or reactor status displays.";
-            case "display_link" -> isUa
-                ? "Дозволяє комп'ютеру бути джерелом для Create Display Link, передаючи довільні дані на табло."
-                : "Acts as a source for Create Display Links, sending custom values to reader boards.";
-            case "pos_to_rot" -> isUa
-                ? "Перетворює різницю координат XYZ у кути Pitch та Yaw. Потрібно для обчислення наведення турелей на координати цілі."
-                : "Converts coordinate difference vector into Pitch and Yaw angles. Essential for pointing turrets at coordinates.";
-            case "rot_to_pos" -> isUa
-                ? "Конвертує кути Pitch та Yaw у тривимірний напрямний вектор. Дозволяє розраховувати промені та траєкторії польоту."
-                : "Converts Pitch and Yaw angles into a 3D direction vector. Useful for raycasting and forward trajectory paths.";
-            case "comment" -> isUa
-                ? "Блок текстової замітки на робочій області. Допомагає структурувати та коментувати складні логічні схеми нод."
-                : "A text note block on the workspace canvas. Used to comment and organize large, complex node networks.";
-            default -> {
-                String title = net.minecraft.network.chat.Component.translatable("radiologistics.node_ponder." + type + ".title").getString();
-                if (title.startsWith("radiologistics.")) title = nodeTitle(type);
-                yield isUa ? "Блок " + title + ". Обробляє дані у вашій логічній схемі." : title + " block. Processes data in your logic network.";
-            }
-        };
-    }
-
-    private String getProcessingText(String type, boolean isUa) {
-        return switch (type) {
-            case "number", "bool", "text" -> isUa ? "Константа фіксує та утримує задане значення на виході." : "The constant block registers and outputs a fixed value.";
-            case "comment" -> isUa ? "Замітка відображає підказку або документацію в редакторі." : "The comment block displays a design guide or documentation.";
-            case "bool_viewer", "number_viewer", "text_viewer" -> isUa ? "Візуалізатор відображає отримані дані в режимі реального часу." : "The viewer displays the received telemetry data in real-time.";
-            case "variable" -> isUa ? "Зчитує поточний стан з комірки глобальної пам'яті комп'ютера." : "Reads the current state from the computer's global memory cell.";
-            case "set_variable" -> isUa ? "Записує вхідні дані в глобальну пам'ять під вказаним ключем." : "Overwrites the computer's global memory cell with the new value.";
-            case "get_list" -> isUa ? "Зчитує елемент із JSON-структури за ключем." : "Reads an element from a JSON structure by key.";
-            case "set_list" -> isUa ? "Оновлює або додає пару ключ-значення у JSON-структуру за подією." : "Updates or adds a key-value pair in a JSON structure on event.";
-            case "custom" -> isUa ? "Обчислює кастомні математичні формули згідно з JSON-схемою." : "Evaluates custom mathematical formulas according to a JSON schema.";
-            case "sound_play" -> isUa ? "Завантажує та транслює потокове аудіо через вказане посилання." : "Decodes and streams direct audio from the specified web link.";
-            case "text_speak" -> isUa ? "Перетворює отриманий текст на потік голосового мовлення (TTS)." : "Synthesizes the received text into a voice stream (TTS).";
-            case "microphone" -> isUa ? "Записує голос гравців навколо та надсилає його в мережу." : "Captures vocal input from nearby players to route into the stream.";
-            case "audio_play" -> isUa ? "Відтворює отриманий голосовий або звуковий потік у навколишній світ." : "Streams the received audio feed into the surrounding game world.";
-            case "redstone_output" -> isUa ? "Комп'ютер генерує фізичний аналоговий редстоун-сигнал на своїх портах." : "The computer generates a physical analog redstone output on its ports.";
-            case "antenna_output" -> isUa ? "Комп'ютер транслює радіопакет через антену в ефір." : "The computer broadcasts the data packet wirelessly via the antenna.";
-            case "link_output" -> isUa ? "Передає логічний сигнал у бездротову мережу редстоун лінків Create." : "Transmits the state into Create's wireless redstone link network.";
-            case "link_input" -> isUa ? "Зчитує поточний стан з бездротової мережі редстоун лінків Create." : "Receives the state from Create's wireless redstone link network.";
-            case "jammer" -> isUa ? "Глушник генерує сильні радіоперешкоди, відключаючи приймачі та лінки." : "The jammer block outputs high-energy radio noise, disabling receivers.";
-            case "display_link" -> isUa ? "Транслює інформацію для відображення на табло або nixie-трубках." : "Broadcasts the output telemetry to nixie tubes or reader boards.";
-            case "gyroscope" -> isUa ? "Гіроскоп фіксує кути обертання та крену рухомої конструкції." : "The gyroscope measures rotation angles of the moving carriage.";
-            case "gyroscope_position" -> isUa ? "Сенсор відстежує точні координати конструкції на карті." : "The coordinate sensor tracks the platform's position in the world.";
-            case "active_target" -> isUa ? "Радар видає координати супротивника або цілі в радіусі сканування." : "The targeting computer outputs the tracked enemy target's position.";
-            case "custom_target" -> isUa ? "Задає координати та назву власної цілі для радарної системи." : "Sets coordinates and name for the custom target in the radar system.";
-            case "detected_objects" -> isUa ? "Радар видає інформацію про всі виявлені об'єкти за вказаним індексом." : "The targeting computer outputs the information of all detected objects at the specified index.";
-            case "signal" -> isUa ? "Приймач зчитує силу та корисне навантаження радіосигналу." : "The receiver measures radio channel signal strength and data content.";
-            case "camera" -> isUa ? "Змінює кути нахилу камери та масштабує об'єктив." : "Updates view finder rotation angles and adjusts camera zoom levels.";
-            case "camera_screen" -> isUa ? "Виводить зображення камери на екран і коригує напрямок об'єктива." : "Outputs the camera feed to the screen and adjusts view finder direction.";
-            case "servo_control" -> isUa ? "Надсилає команду цільового кута на сервомотор." : "Sends the target angle command to the servo motor.";
-            case "servo_angle" -> isUa ? "Зчитує поточний фактичний кут повороту сервомотора." : "Reads the current actual rotation angle of the servo motor.";
-            case "cannon_rot" -> isUa ? "Направляє гармату на ціль та активує спусковий механізм." : "Positions the cannon mount at the target and fires a shot.";
-            case "display_board" -> isUa ? "Виводить сформований текст на інформаційне табло." : "Displays the text layout on the mechanical information board.";
-            case "screen", "helmet_screen" -> isUa ? "Формує фінальне зображення та відправляє його на дисплей." : "Compiles the graphics layout and sends it to the visual display.";
-            case "add", "subtract", "multiply", "divide",
-                 "floor", "sqrt", "square", "atan2", "invert", "abs",
-                 "sin", "cos", "tan", "ctg", "random", "degree_vector",
-                 "equal", "not_equal", "greater_than", "less_than",
-                 "or", "and", "if", "pos_to_rot", "rot_to_pos", "color_rgb", "shape",
-                 "gizmos_2d", "gizmos_3d", "gizmos_combine", "gizmos_view",
-                 "helmet_pos", "helmet_rotation" -> isUa ? "Вузол обробляє вхідні сигнали та виконує логіко-математичний такт." : "The node processes inputs and executes a logic/math operation.";
-            default -> isUa ? "Вузол виконує логічний крок обробки даних." : "The node executes a data processing step.";
-        };
-    }
-
     private void initPonderChapters(String type, AlgoNode openNode) {
         currentPonderChapters.clear();
 
-        String lang = net.minecraft.client.Minecraft.getInstance().getLanguageManager().getSelected();
-        boolean isUa = lang.toLowerCase().contains("uk_") || lang.toLowerCase().contains("ukr");
+        String lang = null;
+        try {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+            if (mc != null && mc.getLanguageManager() != null) {
+                lang = mc.getLanguageManager().getSelected();
+            }
+        } catch (Throwable ignored) {}
 
         AlgoNode dummy = AlgoNode.createNode(type, "main", 0, 0);
         if (dummy == null) return;
@@ -4951,16 +5510,15 @@ public class NodeEditorScreen extends Screen {
         List<String> ins = dummy.getInputPorts();
         List<String> outs = dummy.getOutputPorts();
 
-        String title = net.minecraft.network.chat.Component.translatable("radiologistics.node_ponder." + type + ".title").getString();
-        if (title.startsWith("radiologistics.")) title = nodeTitle(type);
+        String ch1Title = tr("radiologistics.gui.ponder.chapter_1", "Огляд", "Обзор", "Overview");
+        String ch2Title = tr("radiologistics.gui.ponder.chapter_2", "Підключення", "Подключение", "Connections");
+        String ch3Title = tr("radiologistics.gui.ponder.chapter_3", "Робота блоку", "Работа блока", "Node Operation");
+        String ch4Title = tr("radiologistics.gui.ponder.chapter_4", "Застосування", "Применение", "Applications");
 
-        String compat = net.minecraft.network.chat.Component.translatable("radiologistics.node_ponder." + type + ".compat").getString();
-        if (compat.startsWith("radiologistics.")) compat = isUa ? "Будь-який сумісний блок" : "Any compatible node";
-
-        PonderChapter ch1 = new PonderChapter(isUa ? "Огляд" : "Overview", "");
-        PonderChapter ch2 = new PonderChapter(isUa ? "Підключення" : "Connections", "");
-        PonderChapter ch3 = new PonderChapter(isUa ? "Робота блоку" : "In Action", "");
-        PonderChapter ch4 = new PonderChapter(isUa ? "Сумісність" : "Applications", "");
+        PonderChapter ch1 = new PonderChapter(ch1Title, "");
+        PonderChapter ch2 = new PonderChapter(ch2Title, "");
+        PonderChapter ch3 = new PonderChapter(ch3Title, "");
+        PonderChapter ch4 = new PonderChapter(ch4Title, "");
 
         PonderNode mNode = new PonderNode(type, "main", getValLabel(dummy), mainX, mainY);
         ch1.nodes.add(mNode);
@@ -4985,43 +5543,22 @@ public class NodeEditorScreen extends Screen {
             ch1.wires.add(new PonderWire("main", portName, "out_" + j, "value", getPortColor(dummy, portName, true), true));
         }
 
-        String conciseDesc = getConciseDescription(type, isUa);
+        com.radiologistics.create.node.NodePonderDocs.PonderDoc pDoc =
+            com.radiologistics.create.node.NodePonderDocs.getDoc(type, lang);
 
-        ch1.bubbles.add(new PonderBubble(conciseDesc, "main", 0.0, 0.25));
-
-        if (!ins.isEmpty()) {
-            ch1.bubbles.add(new PonderBubble(
-                isUa ? "Вхідні порти (мідне кільце)." : "Input ports (copper collar).",
-                "main", ins.get(0), false, 0.25, 0.50));
-        }
-        if (!outs.isEmpty()) {
-            ch1.bubbles.add(new PonderBubble(
-                isUa ? "Вихідні порти (латунне кільце)." : "Output ports (brass collar).",
-                "main", outs.get(0), true, 0.38, 0.50));
-        }
-        if (ins.isEmpty() && outs.isEmpty()) {
-            ch1.bubbles.add(new PonderBubble(
-                isUa ? "Блок не має вхідних чи вихідних портів." : "The block has no inputs or outputs.",
-                "main", 0.25, 0.50));
-        }
+        ch1.bubbles.add(new PonderBubble(pDoc.overview(), "main", 0.0, 0.25));
 
         if (!ins.isEmpty()) {
-            ch1.bubbles.add(new PonderBubble(
-                isUa ? "Вхідні значення змінюються." : "Input values update.",
-                "in_0", 0.50, 0.75));
-        }
-        ch1.bubbles.add(new PonderBubble(
-            getProcessingText(type, isUa),
-            "main", 0.58, 0.75));
-        if (!outs.isEmpty()) {
-            ch1.bubbles.add(new PonderBubble(
-                isUa ? "Результат передається далі." : "The result is transmitted out.",
-                "out_0", 0.66, 0.75));
+            ch1.bubbles.add(new PonderBubble(pDoc.connections(), "main", ins.get(0), false, 0.25, 0.50));
+        } else if (!outs.isEmpty()) {
+            ch1.bubbles.add(new PonderBubble(pDoc.connections(), "main", outs.get(0), true, 0.25, 0.50));
+        } else {
+            ch1.bubbles.add(new PonderBubble(pDoc.connections(), "main", 0.25, 0.50));
         }
 
-        ch1.bubbles.add(new PonderBubble(
-            (isUa ? "Сумісність: " : "Compatible with: ") + compat,
-            "main", 0.75, 1.0));
+        ch1.bubbles.add(new PonderBubble(pDoc.action(), "main", 0.50, 0.75));
+
+        ch1.bubbles.add(new PonderBubble(pDoc.application(), "main", 0.75, 1.00));
 
         currentPonderChapters.add(ch1);
         currentPonderChapters.add(ch2);
@@ -5450,7 +5987,7 @@ public class NodeEditorScreen extends Screen {
         g.pose().translate(px, py, 0);
         g.pose().scale(scale, scale, 1.0f);
 
-        g.drawString(this.font, "📖 Ponder: " + headerTitle, 2, -12, 0xFFFFD700);
+        g.drawString(this.font, tr("radiologistics.gui.ponder_prefix", "📖 Довідник: ", "📖 Справка: ", "📖 Ponder: ") + headerTitle, 2, -12, 0xFFFFD700);
 
         boolean hoverClose = localMx >= pw - 15 && localMx < pw && localMy >= -15 && localMy < 0;
         g.drawString(this.font, "✕", pw - 12, -12, hoverClose ? 0xFFFF5555 : 0xFFACAFB0);

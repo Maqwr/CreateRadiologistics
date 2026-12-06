@@ -59,6 +59,7 @@ public class TextSpeakNode extends AlgoNode {
         } else if (pitchVal != null) {
             try { pitch = Double.parseDouble(String.valueOf(pitchVal).trim()); } catch (NumberFormatException ignored) {}
         }
+        pitch = Math.max(0.1, Math.min(3.0, pitch));
 
         if (text.isEmpty()) return "";
 

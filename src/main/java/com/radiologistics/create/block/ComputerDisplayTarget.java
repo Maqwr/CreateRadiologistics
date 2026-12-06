@@ -10,13 +10,14 @@ public class ComputerDisplayTarget extends SingleLineDisplayTarget {
     protected void acceptLine(MutableComponent text, DisplayLinkContext context) {
         BlockEntity be = context.getTargetBlockEntity();
         if (be instanceof MainComputerBlockEntity computer) {
-            computer.setDisplayLinkText(text.getString());
+            String str = text != null ? text.getString() : "";
+            computer.receiveDisplayLinkText(context.blockEntity().getBlockPos(), str);
             computer.registerDisplayLinkUpdate(context.blockEntity().getBlockPos());
         }
     }
 
     @Override
     protected int getWidth(DisplayLinkContext context) {
-        return 128;
+        return 256;
     }
 }

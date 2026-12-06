@@ -4,11 +4,16 @@
   "package": "com.radiologistics.create.mixin",
   "refmap": "radiologistics.refmap.json",
   "compatibilityLevel": "JAVA_21",
+  "plugin": "com.radiologistics.create.mixin.RadiologisticsMixinPlugin",
 
   "mixins": [
     "RedstoneLinkNetworkHandlerMixin",
     "NetworkFiltererBlockEntityMixin",
-    "WeaponFiringControlMixin"
+    "WeaponFiringControlMixin",
+    "SwivelBearingPlateBlockEntityMixin",
+    "SwivelBearingBlockEntityMixin",
+    "SimAssemblyContraptionMixin",
+    "ToolgunBlueprintCompatMixin"
   ],
 
 

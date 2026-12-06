@@ -109,6 +109,39 @@ public class VoiceChatPluginImpl implements VoicechatPlugin {
             net.minecraft.server.level.ServerLevel targetLevel = server.getLevel(target.dimension);
             if (targetLevel == null) continue;
 
+            if (target.pos.getY() >= 2000) {
+                BlockPos computerPos = target.pos.offset(0, -5000, 0);
+                ServerPlayer wearer = null;
+                for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+                    net.minecraft.world.item.ItemStack head = p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
+                    if (isHelmetLinked(head, computerPos)) {
+                        wearer = p;
+                        break;
+                    }
+                    if (isHelmetLinked(p.getMainHandItem(), computerPos) || isHelmetLinked(p.getOffhandItem(), computerPos)) {
+                        wearer = p;
+                        break;
+                    }
+                    for (net.minecraft.world.item.ItemStack stack : p.getInventory().items) {
+                        if (isHelmetLinked(stack, computerPos)) {
+                            wearer = p;
+                            break;
+                        }
+                    }
+                    if (wearer != null) break;
+                }
+                if (wearer != null) {
+                    try {
+                        VoicechatConnection receiverConn = voicechatApi.getConnectionOf(wearer.getUUID());
+                        if (receiverConn != null) {
+                            de.maxhenkel.voicechat.api.packets.StaticSoundPacket staticPacket = micPacket.staticSoundPacketBuilder().build();
+                            voicechatApi.sendStaticSoundPacketTo(receiverConn, staticPacket);
+                        }
+                    } catch (Exception ignored) {}
+                }
+                continue;
+            }
+
             double radius = target.range;
             List<ServerPlayer> nearbyPlayers = targetLevel.getPlayers(p -> p.distanceToSqr(target.pos.getX() + 0.5, target.pos.getY() + 0.5, target.pos.getZ() + 0.5) <= radius * radius);
             if (nearbyPlayers.isEmpty()) continue;
@@ -140,5 +173,17 @@ public class VoiceChatPluginImpl implements VoicechatPlugin {
                 }
             } catch (Exception ignored) {}
         }
+    }
+
+    private static boolean isHelmetLinked(net.minecraft.world.item.ItemStack stack, BlockPos computerPos) {
+        if (stack == null || stack.isEmpty() || !(stack.getItem() instanceof com.radiologistics.create.item.PilotHelmetItem)) return false;
+        net.minecraft.world.item.component.CustomData customData = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        if (customData != null) {
+            net.minecraft.nbt.CompoundTag tag = customData.copyTag();
+            if (tag.contains("LinkedComputer")) {
+                return BlockPos.of(tag.getLong("LinkedComputer")).equals(computerPos);
+            }
+        }
+        return false;
     }
 }

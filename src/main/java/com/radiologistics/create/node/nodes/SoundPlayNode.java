@@ -59,6 +59,7 @@ public class SoundPlayNode extends AlgoNode {
         } else if (pitchVal != null) {
             try { pitch = Double.parseDouble(String.valueOf(pitchVal).trim()); } catch (NumberFormatException ignored) {}
         }
+        pitch = Math.max(0.05, Math.min(3.0, pitch));
 
         if (link.isEmpty()) return "";
 

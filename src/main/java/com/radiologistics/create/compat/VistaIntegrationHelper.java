@@ -17,7 +17,6 @@ public class VistaIntegrationHelper {
     private static Class<?> serverCameraChunkManagerClass;
     private static java.lang.reflect.Method trackTvMethod;
     private static java.lang.reflect.Method untrackTvMethod;
-    private static java.lang.reflect.Method clearAllMethod;
 
     static {
         if (IS_VISTA_LOADED) {
@@ -26,16 +25,8 @@ public class VistaIntegrationHelper {
                 serverCameraChunkManagerClass = Class.forName("net.mehvahdjukaar.vista.common.chunk_tracking.ServerCameraChunkManager");
                 trackTvMethod = serverCameraChunkManagerClass.getMethod("trackTv", tvBlockEntityClass);
                 untrackTvMethod = serverCameraChunkManagerClass.getMethod("untrackTv", tvBlockEntityClass);
-                clearAllMethod = serverCameraChunkManagerClass.getMethod("clearAll");
             } catch (Throwable ignored) {}
         }
-    }
-
-    public static void clearAll() {
-        if (!IS_VISTA_LOADED || clearAllMethod == null) return;
-        try {
-            clearAllMethod.invoke(null);
-        } catch (Throwable ignored) {}
     }
 
     public static Object createMockTv(Level level, BlockPos pos, BlockState computerState, ItemStack cassette) {
@@ -90,6 +81,10 @@ public class VistaIntegrationHelper {
             } catch (Throwable ignored) {}
 
             try {
+                tvBlockEntityClass.getMethod("setHasEnergy", boolean.class).invoke(tvBE, true);
+            } catch (Throwable ignored) {}
+
+            try {
                 java.lang.reflect.Field pausedField = tvBlockEntityClass.getDeclaredField("paused");
                 pausedField.setAccessible(true);
                 pausedField.set(tvBE, false);
@@ -128,5 +123,54 @@ public class VistaIntegrationHelper {
                 field.set(null, (java.util.function.Supplier<Boolean>) () -> false);
             } catch (Throwable ignored) {}
         }
+    }
+
+    public static ItemStack createSyntheticCassette(java.util.UUID feedUUID) {
+        if (!IS_VISTA_LOADED || feedUUID == null) return ItemStack.EMPTY;
+        try {
+            net.minecraft.world.item.Item hollowCassette = BuiltInRegistries.ITEM.get(ResourceLocation.parse("vista:hollow_cassette"));
+            if (hollowCassette == null || hollowCassette == net.minecraft.world.item.Items.AIR) {
+                hollowCassette = BuiltInRegistries.ITEM.get(ResourceLocation.parse("vista:cassette"));
+            }
+            if (hollowCassette == null || hollowCassette == net.minecraft.world.item.Items.AIR) {
+                return ItemStack.EMPTY;
+            }
+            ItemStack stack = new ItemStack(hollowCassette);
+            Class<?> vistaModClass = Class.forName("net.mehvahdjukaar.vista.VistaMod");
+            java.util.function.Supplier<?> supplier = (java.util.function.Supplier<?>) vistaModClass.getField("LINKED_FEED_COMPONENT").get(null);
+            net.minecraft.core.component.DataComponentType componentType = (net.minecraft.core.component.DataComponentType) supplier.get();
+            stack.set(componentType, feedUUID);
+            return stack;
+        } catch (Throwable ignored) {}
+        return ItemStack.EMPTY;
+    }
+
+    public static void ensureCameraLinked(Level level, BlockEntity camBe) {
+        if (!IS_VISTA_LOADED || level == null || camBe == null || level.isClientSide()) return;
+        try {
+            Class<?> ibsClass = Class.forName("net.mehvahdjukaar.vista.common.cassette.IBroadcastSource");
+            if (ibsClass.isInstance(camBe)) {
+                Class<?> locClass = Class.forName("net.mehvahdjukaar.vista.common.broadcast.LevelBEBroadcastLocation");
+                java.lang.reflect.Method ofMethod = locClass.getMethod("of", BlockEntity.class);
+                Object loc = ofMethod.invoke(null, camBe);
+                Class<?> ibLocClass = Class.forName("net.mehvahdjukaar.vista.common.broadcast.IBroadcastLocation");
+                java.lang.reflect.Method ensureLinkedMethod = ibsClass.getMethod("ensureLinked", Level.class, ibLocClass);
+                ensureLinkedMethod.invoke(camBe, level, loc);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    public static java.util.UUID getCameraUUID(BlockEntity camBe) {
+        if (!IS_VISTA_LOADED || camBe == null) return null;
+        try {
+            return (java.util.UUID) camBe.getClass().getMethod("getBroadcastUUID").invoke(camBe);
+        } catch (Throwable t) {
+            try {
+                java.lang.reflect.Field field = camBe.getClass().getDeclaredField("myUUID");
+                field.setAccessible(true);
+                return (java.util.UUID) field.get(camBe);
+            } catch (Throwable ignored) {}
+        }
+        return null;
     }
 }

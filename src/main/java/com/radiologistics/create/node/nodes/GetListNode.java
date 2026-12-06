@@ -54,7 +54,7 @@ public class GetListNode extends AlgoNode {
     @Override
     public Object evaluate(String outputPort, Map<String, Object> inputValues, EvaluationContext context) {
         if (context.getGraph() != null && !variableName.isEmpty()) {
-            Object raw = context.getGraph().getVariables().get(variableName);
+            Object raw = context.getGraph().readVariable(variableName, null);
             String json = raw != null ? raw.toString() : "";
             Map<String, Object> map = parseList(json);
 

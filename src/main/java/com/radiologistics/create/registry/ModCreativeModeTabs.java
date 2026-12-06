@@ -29,6 +29,7 @@ public class ModCreativeModeTabs {
                 output.accept(ModItems.PILOT_HELMET.get());
                 output.accept(ModItems.WIRE.get());
                 output.accept(ModItems.SERVO_MOTOR.get());
+                output.accept(ModItems.SERVO_BEARING.get());
                 output.accept(ModItems.SMART_OPTICAL_SENSOR.get());
 
                 if (net.neoforged.fml.ModList.get().isLoaded("createbigcannons")) {

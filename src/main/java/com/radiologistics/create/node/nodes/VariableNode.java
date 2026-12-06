@@ -51,7 +51,7 @@ public class VariableNode extends AlgoNode {
     @Override
     public Object evaluate(String outputPort, Map<String, Object> inputValues, EvaluationContext context) {
         if (context.getGraph() != null) {
-            return context.getGraph().getVariables().getOrDefault(variableName, "");
+            return context.getGraph().readVariable(variableName, "");
         }
         return "";
     }

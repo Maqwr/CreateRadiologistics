@@ -24,29 +24,9 @@ public class RadioTransmitterRenderer implements BlockEntityRenderer<RadioTransm
         if (state.hasProperty(RadioTransmitterBlock.FACING)) {
             net.minecraft.core.Direction facing = state.getValue(RadioTransmitterBlock.FACING);
             poseStack.translate(0.5f, 0.5f, 0.5f);
-            switch (facing) {
-                case DOWN:
-                    poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(180f));
-                    break;
-                case NORTH:
-                    poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90f));
-                    break;
-                case SOUTH:
-                    poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90f));
-                    poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180f));
-                    break;
-                case EAST:
-                    poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90f));
-                    poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(270f));
-                    break;
-                case WEST:
-                    poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90f));
-                    poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(90f));
-                    break;
-                case UP:
-                default:
-                    break;
-            }
+            int[] rot = BlockstateRotation.ofFacing(facing);
+            poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-rot[1]));
+            poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-rot[0]));
             poseStack.translate(-0.5f, -0.5f, -0.5f);
         }
 

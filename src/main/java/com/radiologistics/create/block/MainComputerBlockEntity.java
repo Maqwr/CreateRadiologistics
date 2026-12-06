@@ -30,6 +30,7 @@ public class MainComputerBlockEntity extends BlockEntity {
     private final Set<String> registeredChannels = new HashSet<>();
     private final Map<String, BlockPos> linkedModules = new HashMap<>();
     private final Map<String, VirtualLinkable> activeLinkables = new HashMap<>();
+    private boolean isEvaluating = false;
 
     private double cachedTargetX = 0.0;
     private double cachedTargetY = 0.0;
@@ -41,6 +42,7 @@ public class MainComputerBlockEntity extends BlockEntity {
     private int jammedMaxChannel = 0;
     private final List<int[]> activeJammedRanges = new ArrayList<>();
     private String displayLinkText = "";
+    private final Map<Integer, String> displayLinkTexts = new HashMap<>();
     private long lastDisplayLinkUpdate = 0;
     private BlockPos displayLinkPos = null;
 
@@ -48,6 +50,7 @@ public class MainComputerBlockEntity extends BlockEntity {
     private int lastJammersCount = 0;
     private final List<int[]> lastJammedRanges = new ArrayList<>();
     private String cameraGizmosJson = "[]";
+    private boolean hadHelmetScreen = false;
 
     public String getCameraGizmosJson() {
         return cameraGizmosJson;
@@ -149,19 +152,168 @@ public class MainComputerBlockEntity extends BlockEntity {
         setChanged();
     }
 
-    public String getDisplayLinkText() {
-        return displayLinkText;
+    public String getDisplayLinkText(int index) {
+        return displayLinkTexts.getOrDefault(index, index == 0 ? displayLinkText : "");
     }
 
-    public void setDisplayLinkText(String text) {
+    public String getDisplayLinkText() {
+        return getDisplayLinkText(0);
+    }
+
+    public void setDisplayLinkText(int index, String text) {
         if (text == null) text = "";
-        if (!this.displayLinkText.equals(text)) {
-            this.displayLinkText = text;
+        String old = displayLinkTexts.getOrDefault(index, "");
+        if (!old.equals(text)) {
+            displayLinkTexts.put(index, text);
+            if (index == 0) {
+                this.displayLinkText = text;
+            }
+            this.lastDisplayLinkUpdate = this.level != null ? this.level.getGameTime() : 0;
             setChanged();
             if (level != null && !level.isClientSide()) {
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
                 evaluateGraph();
             }
+        }
+    }
+
+    public void setDisplayLinkText(String text) {
+        setDisplayLinkText(0, text);
+    }
+
+    public void receiveDisplayLinkText(BlockPos dlPos, String text) {
+        if (text == null) text = "";
+        int targetIndex = -1;
+        for (Map.Entry<String, BlockPos> entry : linkedModules.entrySet()) {
+            if (entry.getKey().startsWith("display_link_") && entry.getValue().equals(dlPos)) {
+                try {
+                    targetIndex = Integer.parseInt(entry.getKey().substring("display_link_".length()));
+                } catch (NumberFormatException ignored) {}
+                break;
+            }
+        }
+        if (targetIndex == -1) {
+            int index = 0;
+            while (linkedModules.containsKey("display_link_" + index)) {
+                index++;
+            }
+            linkedModules.put("display_link_" + index, dlPos);
+            reindexDisplayLinks();
+            for (Map.Entry<String, BlockPos> entry : linkedModules.entrySet()) {
+                if (entry.getKey().startsWith("display_link_") && entry.getValue().equals(dlPos)) {
+                    try {
+                        targetIndex = Integer.parseInt(entry.getKey().substring("display_link_".length()));
+                    } catch (NumberFormatException ignored) {}
+                    break;
+                }
+            }
+            if (targetIndex == -1) targetIndex = index;
+            setChanged();
+            if (level != null && !level.isClientSide()) {
+                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+            }
+        }
+        setDisplayLinkText(targetIndex, text);
+    }
+
+    public void reindexDisplayLinks() {
+        Map<Integer, BlockPos> currentLinks = new TreeMap<>();
+        for (Map.Entry<String, BlockPos> entry : new ArrayList<>(linkedModules.entrySet())) {
+            String key = entry.getKey();
+            if (key.startsWith("display_link_")) {
+                try {
+                    int idx = Integer.parseInt(key.substring("display_link_".length()));
+                    currentLinks.put(idx, entry.getValue());
+                } catch (NumberFormatException ignored) {}
+                linkedModules.remove(key);
+            } else if (key.equals("display_link")) {
+                currentLinks.put(0, entry.getValue());
+                linkedModules.remove(key);
+            }
+        }
+
+        Map<Integer, String> newTexts = new HashMap<>();
+        int newIndex = 0;
+        for (Map.Entry<Integer, BlockPos> entry : currentLinks.entrySet()) {
+            int oldIdx = entry.getKey();
+            BlockPos pos = entry.getValue();
+            linkedModules.put("display_link_" + newIndex, pos);
+            if (displayLinkTexts.containsKey(oldIdx)) {
+                newTexts.put(newIndex, displayLinkTexts.get(oldIdx));
+            }
+            newIndex++;
+        }
+
+        displayLinkTexts.clear();
+        displayLinkTexts.putAll(newTexts);
+        displayLinkText = displayLinkTexts.getOrDefault(0, "");
+    }
+
+    public void reindexCameras() {
+        Map<Integer, BlockPos> currentCams = new TreeMap<>();
+        for (Map.Entry<String, BlockPos> entry : new ArrayList<>(linkedModules.entrySet())) {
+            String key = entry.getKey();
+            if (key.startsWith("camera_")) {
+                try {
+                    int idx = Integer.parseInt(key.substring("camera_".length()));
+                    currentCams.put(idx, entry.getValue());
+                } catch (NumberFormatException ignored) {}
+                linkedModules.remove(key);
+            } else if (key.equals("camera")) {
+                currentCams.put(0, entry.getValue());
+                linkedModules.remove(key);
+            }
+        }
+
+        int newIndex = 0;
+        for (Map.Entry<Integer, BlockPos> entry : currentCams.entrySet()) {
+            linkedModules.put("camera_" + newIndex, entry.getValue());
+            newIndex++;
+        }
+    }
+    public void reindexCannons() {
+        Map<Integer, BlockPos> currentCannons = new TreeMap<>();
+        for (Map.Entry<String, BlockPos> entry : new ArrayList<>(linkedModules.entrySet())) {
+            String key = entry.getKey();
+            if (key.startsWith("cannon_mount_")) {
+                try {
+                    int idx = Integer.parseInt(key.substring("cannon_mount_".length()));
+                    currentCannons.put(idx, entry.getValue());
+                } catch (NumberFormatException ignored) {}
+                linkedModules.remove(key);
+            } else if (key.equals("cannon_mount")) {
+                currentCannons.put(0, entry.getValue());
+                linkedModules.remove(key);
+            }
+        }
+
+        int newIndex = 0;
+        for (Map.Entry<Integer, BlockPos> entry : currentCannons.entrySet()) {
+            linkedModules.put("cannon_mount_" + newIndex, entry.getValue());
+            newIndex++;
+        }
+    }
+
+    public void reindexServoBearings() {
+        Map<Integer, BlockPos> currentBearings = new TreeMap<>();
+        for (Map.Entry<String, BlockPos> entry : new ArrayList<>(linkedModules.entrySet())) {
+            String key = entry.getKey();
+            if (key.startsWith("servo_bearing_")) {
+                try {
+                    int idx = Integer.parseInt(key.substring("servo_bearing_".length()));
+                    currentBearings.put(idx, entry.getValue());
+                } catch (NumberFormatException ignored) {}
+                linkedModules.remove(key);
+            } else if (key.equals("servo_bearing")) {
+                currentBearings.put(0, entry.getValue());
+                linkedModules.remove(key);
+            }
+        }
+
+        int newIndex = 0;
+        for (Map.Entry<Integer, BlockPos> entry : currentBearings.entrySet()) {
+            linkedModules.put("servo_bearing_" + newIndex, entry.getValue());
+            newIndex++;
         }
     }
 
@@ -183,20 +335,85 @@ public class MainComputerBlockEntity extends BlockEntity {
         }
     }
 
+    public static boolean isOutputDisplayLink(BlockPos computerPos, BlockPos source) {
+        return source != null && source.equals(computerPos);
+    }
+
+    public static boolean shouldClaimDisplayLink(BlockPos computerPos, BlockPos linkPos, BlockPos source, BlockPos target,
+                                                 java.util.function.Predicate<BlockPos> isForeignDisplayTarget) {
+        if (isOutputDisplayLink(computerPos, source)) return false;
+        if (target == null || target.equals(computerPos) || target.equals(linkPos)) return true;
+        return !isForeignDisplayTarget.test(target);
+    }
+
+    public boolean isOutputDisplayLink(com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity dl) {
+        return isOutputDisplayLink(worldPosition, dl.getSourcePosition());
+    }
+
+    public boolean shouldClaimAdjacentDisplayLink(com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity dl) {
+        if (level == null) return false;
+        return shouldClaimDisplayLink(worldPosition, dl.getBlockPos(), dl.getSourcePosition(), dl.getTargetPosition(),
+            target -> !level.isLoaded(target) || com.simibubi.create.api.behaviour.display.DisplayTarget.get(level, target) != null);
+    }
+
+    private boolean isAdjacentToComputer(BlockPos pos) {
+        return pos != null && worldPosition.distManhattan(pos) == 1;
+    }
+
     public boolean isDisplayLinkConnected() {
         if (level == null) return false;
-        if (level.getGameTime() - lastDisplayLinkUpdate < 100) {
-            return true;
+        for (Map.Entry<String, BlockPos> entry : linkedModules.entrySet()) {
+            if (entry.getKey().startsWith("display_link_") || entry.getKey().equals("display_link")) {
+                BlockPos pos = entry.getValue();
+                if (level.isLoaded(pos)) {
+                    BlockEntity be = resolveBlockEntity(level, pos);
+                    if (be instanceof com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity dl && !dl.isRemoved()) {
+                        return true;
+                    }
+                }
+            }
         }
-        if (displayLinkPos != null) {
+        if (displayLinkPos != null && level.isLoaded(displayLinkPos)) {
             BlockEntity be = resolveBlockEntity(level, displayLinkPos);
-            if (be instanceof com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity dl) {
-                if (worldPosition.equals(dl.getTargetPosition())) {
+            if (be instanceof com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity dl && !dl.isRemoved()) {
+                return true;
+            }
+        }
+        for (Direction dir : Direction.values()) {
+            BlockPos adjPos = worldPosition.relative(dir);
+            if (level.isLoaded(adjPos)) {
+                BlockEntity adjBe = resolveBlockEntity(level, adjPos);
+                if (adjBe instanceof com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity dl && !dl.isRemoved() && shouldClaimAdjacentDisplayLink(dl)) {
                     return true;
                 }
             }
         }
         return false;
+    }
+
+    public Set<Integer> getConnectedDisplayLinkIndices() {
+        Set<Integer> set = new TreeSet<>();
+        if (level == null) return set;
+        for (Map.Entry<String, BlockPos> entry : linkedModules.entrySet()) {
+            if (entry.getKey().startsWith("display_link_")) {
+                try {
+                    int idx = Integer.parseInt(entry.getKey().substring("display_link_".length()));
+                    BlockPos pos = entry.getValue();
+                    if (level.isLoaded(pos)) {
+                        BlockEntity be = resolveBlockEntity(level, pos);
+                        if (be instanceof com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity dl && !dl.isRemoved()) {
+                            set.add(idx);
+                        }
+                    } else {
+                        set.add(idx);
+                    }
+                } catch (NumberFormatException ignored) {}
+            }
+        }
+        if (isDisplayLinkConnected() && set.isEmpty()) {
+            set.add(0);
+        }
+        return set;
     }
 
     public List<int[]> getActiveJammedRanges() {
@@ -259,7 +476,7 @@ public class MainComputerBlockEntity extends BlockEntity {
             return true;
         }
 
-        if (type.equals("servo_motor")) {
+if (type.equals("servo_motor")) {
             for (Map.Entry<String, BlockPos> entry : linkedModules.entrySet()) {
                 if (entry.getKey().startsWith("servo_motor_") && entry.getValue().equals(pos)) {
                     return true;
@@ -319,6 +536,107 @@ public class MainComputerBlockEntity extends BlockEntity {
             return true;
         }
 
+        if (type.equals("camera")) {
+            for (Map.Entry<String, BlockPos> entry : linkedModules.entrySet()) {
+                if (entry.getKey().startsWith("camera_") && entry.getValue().equals(pos)) {
+                    return true;
+                }
+            }
+            int index = 0;
+            while (linkedModules.containsKey("camera_" + index)) {
+                index++;
+            }
+            linkedModules.put("camera_" + index, pos);
+            reindexCameras();
+            setChanged();
+            if (level != null && !level.isClientSide()) {
+                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+                trackCassette();
+                evaluateGraph();
+            }
+            return true;
+        }
+
+                if (type.equals("cannon_mount")) {
+            for (Map.Entry<String, BlockPos> entry : linkedModules.entrySet()) {
+                if ((entry.getKey().startsWith("cannon_mount_") || entry.getKey().equals("cannon_mount")) && entry.getValue().equals(pos)) {
+                    return true;
+                }
+            }
+            int index = 0;
+            while (linkedModules.containsKey("cannon_mount_" + index)) {
+                index++;
+            }
+            linkedModules.put("cannon_mount_" + index, pos);
+            reindexCannons();
+            setChanged();
+            if (level != null && !level.isClientSide()) {
+                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+                evaluateGraph();
+            }
+            return true;
+        }
+
+        if (type.equals("servo_bearing")) {
+            for (Map.Entry<String, BlockPos> entry : linkedModules.entrySet()) {
+                if ((entry.getKey().startsWith("servo_bearing_") || entry.getKey().equals("servo_bearing")) && entry.getValue().equals(pos)) {
+                    return true;
+                }
+            }
+            int index = 0;
+            while (linkedModules.containsKey("servo_bearing_" + index)) {
+                index++;
+            }
+            linkedModules.put("servo_bearing_" + index, pos);
+            reindexServoBearings();
+            setChanged();
+            if (level != null && !level.isClientSide()) {
+                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+                evaluateGraph();
+            }
+            return true;
+        }
+
+if (type.equals("display_link")) {
+            for (Map.Entry<String, BlockPos> entry : linkedModules.entrySet()) {
+                if (entry.getKey().startsWith("display_link_") && entry.getValue().equals(pos)) {
+                    BlockEntity dlBe = resolveBlockEntity(level, pos);
+                    if (dlBe instanceof com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity dl) {
+                        if (!isOutputDisplayLink(dl) && !worldPosition.equals(dl.getTargetPosition())) {
+                            dl.target(worldPosition);
+                            dl.setChanged();
+                        }
+                        DisplayLinkHelper.initAndGather(level, dl);
+                    }
+                    setChanged();
+                    if (level != null && !level.isClientSide()) {
+                        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+                        evaluateGraph();
+                    }
+                    return true;
+                }
+            }
+            int index = 0;
+            while (linkedModules.containsKey("display_link_" + index)) {
+                index++;
+            }
+            linkedModules.put("display_link_" + index, pos);
+            BlockEntity dlBe = resolveBlockEntity(level, pos);
+            if (dlBe instanceof com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity dl) {
+                if (!isOutputDisplayLink(dl) && !worldPosition.equals(dl.getTargetPosition())) {
+                    dl.target(worldPosition);
+                    dl.setChanged();
+                }
+                DisplayLinkHelper.initAndGather(level, dl);
+            }
+            setChanged();
+            if (level != null && !level.isClientSide()) {
+                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+                evaluateGraph();
+            }
+            return true;
+        }
+
         if (linkedModules.containsKey(type)) {
             BlockPos oldPos = linkedModules.get(type);
             if (!pos.equals(oldPos)) {
@@ -359,12 +677,26 @@ public class MainComputerBlockEntity extends BlockEntity {
                     }
                 }
             }
+            if (type.equals("display_link")) {
+                displayLinkPos = null;
+                displayLinkText = "";
+                displayLinkTexts.clear();
+            }
             setChanged();
             if (level != null && !level.isClientSide()) {
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
                 updateListeners();
-                if (type.equals("screen")) {
+                if (type.equals("screen") || type.equals("camera")) {
+                    if (type.equals("camera")) {
+                        reindexCameras();
+                    }
                     trackCassette();
+                }
+                if (type.startsWith("cannon_mount_") || type.equals("cannon_mount")) {
+                    reindexCannons();
+                }
+                if (type.startsWith("servo_bearing_") || type.equals("servo_bearing")) {
+                    reindexServoBearings();
                 }
                 evaluateGraph();
             }
@@ -390,6 +722,44 @@ public class MainComputerBlockEntity extends BlockEntity {
             }
             return;
         }
+                if (type.equals("cannon_mount") || type.startsWith("cannon_mount_")) {
+            String keyToRemove = null;
+            for (Map.Entry<String, BlockPos> entry : linkedModules.entrySet()) {
+                if ((entry.getKey().startsWith("cannon_mount_") || entry.getKey().equals("cannon_mount")) && entry.getValue().equals(pos)) {
+                    keyToRemove = entry.getKey();
+                    break;
+                }
+            }
+            if (keyToRemove != null) {
+                linkedModules.remove(keyToRemove);
+                reindexCannons();
+                setChanged();
+                if (level != null && !level.isClientSide()) {
+                    level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+                    evaluateGraph();
+                }
+            }
+            return;
+        }
+        if (type.equals("servo_bearing")) {
+            String keyToRemove = null;
+            for (Map.Entry<String, BlockPos> entry : linkedModules.entrySet()) {
+                if ((entry.getKey().startsWith("servo_bearing_") || entry.getKey().equals("servo_bearing")) && entry.getValue().equals(pos)) {
+                    keyToRemove = entry.getKey();
+                    break;
+                }
+            }
+            if (keyToRemove != null) {
+                linkedModules.remove(keyToRemove);
+                reindexServoBearings();
+                setChanged();
+                if (level != null && !level.isClientSide()) {
+                    level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+                    evaluateGraph();
+                }
+            }
+            return;
+        }
         if (type.equals("servo_motor")) {
             String keyToRemove = null;
             for (Map.Entry<String, BlockPos> entry : linkedModules.entrySet()) {
@@ -404,6 +774,24 @@ public class MainComputerBlockEntity extends BlockEntity {
                 if (level != null && !level.isClientSide()) {
                     level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
                     updateListeners();
+                    evaluateGraph();
+                }
+            }
+            return;
+        }
+        if (type.equals("camera")) {
+            String keyToRemove = null;
+            for (Map.Entry<String, BlockPos> entry : linkedModules.entrySet()) {
+                if ((entry.getKey().startsWith("camera_") || entry.getKey().equals("camera")) && entry.getValue().equals(pos)) {
+                    keyToRemove = entry.getKey();
+                    break;
+                }
+            }
+            if (keyToRemove != null) {
+                linkedModules.remove(keyToRemove);
+                setChanged();
+                if (level != null && !level.isClientSide()) {
+                    level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
                     evaluateGraph();
                 }
             }
@@ -469,10 +857,76 @@ public class MainComputerBlockEntity extends BlockEntity {
             }
             return;
         }
+        if (type.equals("display_link")) {
+            String keyToRemove = null;
+            for (Map.Entry<String, BlockPos> entry : linkedModules.entrySet()) {
+                if ((entry.getKey().startsWith("display_link_") || entry.getKey().equals("display_link")) && entry.getValue().equals(pos)) {
+                    keyToRemove = entry.getKey();
+                    break;
+                }
+            }
+            boolean changed = false;
+            if (keyToRemove != null) {
+                linkedModules.remove(keyToRemove);
+                if (keyToRemove.startsWith("display_link_")) {
+                    try {
+                        int idx = Integer.parseInt(keyToRemove.substring("display_link_".length()));
+                        displayLinkTexts.remove(idx);
+                    } catch (NumberFormatException ignored) {}
+                } else {
+                    displayLinkTexts.remove(0);
+                    displayLinkText = "";
+                }
+                changed = true;
+            }
+            if (pos.equals(displayLinkPos)) {
+                displayLinkPos = null;
+                displayLinkText = "";
+                displayLinkTexts.remove(0);
+                changed = true;
+            }
+            if (changed) {
+                reindexDisplayLinks();
+                setChanged();
+                if (level != null && !level.isClientSide()) {
+                    level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+                    evaluateGraph();
+                }
+            }
+            return;
+        }
+
+        if (type.equals("camera")) {
+            String keyToRemove = null;
+            for (Map.Entry<String, BlockPos> entry : linkedModules.entrySet()) {
+                if ((entry.getKey().startsWith("camera_") || entry.getKey().equals("camera")) && entry.getValue().equals(pos)) {
+                    keyToRemove = entry.getKey();
+                    break;
+                }
+            }
+            if (keyToRemove != null) {
+                linkedModules.remove(keyToRemove);
+                reindexCameras();
+                setChanged();
+                if (level != null && !level.isClientSide()) {
+                    level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+                    trackCassette();
+                    evaluateGraph();
+                }
+            }
+            return;
+        }
         unlinkModule(type);
     }
 
     public boolean isModuleConnected(String type) {
+        if (type.equals("cannon_mount")) {
+            return !getCannons().isEmpty();
+        }
+        if (type.equals("servo_bearing")) {
+            return !getServoBearings().isEmpty();
+        }
+
         if (type.equals("jammer")) {
             return !getJammers().isEmpty();
         }
@@ -485,8 +939,14 @@ public class MainComputerBlockEntity extends BlockEntity {
         if (type.equals("screen")) {
             return !getScreens().isEmpty();
         }
+        if (type.equals("camera")) {
+            return !getCameras().isEmpty() || !getCassette().isEmpty();
+        }
         if (type.equals("cassette_reader")) {
-            return !getCassette().isEmpty();
+            return !getCassette().isEmpty() || !getCameras().isEmpty();
+        }
+        if (type.equals("display_link")) {
+            return isDisplayLinkConnected();
         }
 
         BlockPos pos = linkedModules.get(type);
@@ -496,6 +956,12 @@ public class MainComputerBlockEntity extends BlockEntity {
         if (type.equals("network_controller")) {
             if (be != null && be.getClass().getName().equals("com.happysg.radar.block.controller.networkcontroller.NetworkFiltererBlockEntity")) {
                 return true;
+            }
+            if (level != null && level.isLoaded(pos)) {
+                net.minecraft.resources.ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock());
+                if (id.getNamespace().equals("create_radar") && id.getPath().equals("network_filterer")) {
+                    return true;
+                }
             }
             return false;
         }
@@ -512,6 +978,9 @@ public class MainComputerBlockEntity extends BlockEntity {
                 return true;
             }
             if (type.startsWith("servo_motor") && state.getBlock() instanceof ServoMotorBlock) {
+                return true;
+            }
+            if (type.startsWith("servo_bearing") && state.is(com.radiologistics.create.registry.ModBlocks.SERVO_BEARING.get())) {
                 return true;
             }
         }
@@ -533,6 +1002,73 @@ public class MainComputerBlockEntity extends BlockEntity {
             }
         }
         return list;
+    }
+
+    
+    public List<BlockPos> getCannons() {
+        List<Integer> indices = new ArrayList<>();
+        for (String key : linkedModules.keySet()) {
+            if (key.startsWith("cannon_mount_")) {
+                try {
+                    indices.add(Integer.parseInt(key.substring("cannon_mount_".length())));
+                } catch (NumberFormatException ignored) {}
+            }
+        }
+        Collections.sort(indices);
+        List<BlockPos> result = new ArrayList<>();
+        for (int idx : indices) {
+            BlockPos p = linkedModules.get("cannon_mount_" + idx);
+            if (p != null) result.add(p);
+        }
+        if (result.isEmpty() && linkedModules.containsKey("cannon_mount")) {
+            result.add(linkedModules.get("cannon_mount"));
+        }
+        return result;
+    }
+
+    public BlockPos getCannonMountPos(int index) {
+        BlockPos p = linkedModules.get("cannon_mount_" + index);
+        if (p == null && index == 0) {
+            p = linkedModules.get("cannon_mount");
+        }
+        return p;
+    }
+
+    public List<BlockPos> getServoBearings() {
+        List<Integer> indices = new ArrayList<>();
+        for (String key : linkedModules.keySet()) {
+            if (key.startsWith("servo_bearing_")) {
+                try {
+                    indices.add(Integer.parseInt(key.substring("servo_bearing_".length())));
+                } catch (NumberFormatException ignored) {}
+            }
+        }
+        Collections.sort(indices);
+        List<BlockPos> result = new ArrayList<>();
+        for (int idx : indices) {
+            BlockPos p = linkedModules.get("servo_bearing_" + idx);
+            if (p != null) result.add(p);
+        }
+        if (result.isEmpty() && linkedModules.containsKey("servo_bearing")) {
+            result.add(linkedModules.get("servo_bearing"));
+        }
+        return result;
+    }
+
+    public BlockPos getServoBearingPos(int index) {
+        BlockPos p = linkedModules.get("servo_bearing_" + index);
+        if (p == null && index == 0) {
+            p = linkedModules.get("servo_bearing");
+        }
+        return p;
+    }
+
+    public BlockPos getGyroscopePos(int index) {
+        BlockPos p = linkedModules.get("gyroscope_" + index);
+        if (p == null && index == 0) {
+            p = linkedModules.get("gyroscope");
+        }
+        return p;
     }
 
     public List<BlockPos> getServos() {
@@ -608,16 +1144,7 @@ public class MainComputerBlockEntity extends BlockEntity {
         net.minecraft.world.level.Level activeLevel = (be != null && be.getLevel() != null) ? be.getLevel() : level;
         BlockPos activePos = (be != null) ? be.getBlockPos() : pos;
         net.minecraft.world.phys.Vec3 vec = new net.minecraft.world.phys.Vec3(activePos.getX() + 0.5, activePos.getY() + 0.5, activePos.getZ() + 0.5);
-        try {
-            Class<?> companionClass = Class.forName("dev.ryanhcode.sable.companion.SableCompanion");
-            Object companion = companionClass.getField("INSTANCE").get(null);
-            java.lang.reflect.Method projectMethod = companionClass.getMethod("projectOutOfSubLevel", net.minecraft.world.level.Level.class, net.minecraft.world.phys.Vec3.class);
-            net.minecraft.world.phys.Vec3 projected = (net.minecraft.world.phys.Vec3) projectMethod.invoke(companion, activeLevel, vec);
-            if (projected != null) {
-                return projected;
-            }
-        } catch (Exception ignored) {}
-        return vec;
+        return com.radiologistics.create.compat.SableIntegrationHelper.projectOutOfSubLevel(activeLevel, vec);
     }
 
     public static boolean isSableObject(Object obj) {
@@ -641,29 +1168,13 @@ public class MainComputerBlockEntity extends BlockEntity {
         return false;
     }
 
-    private static long lastGyroResolveLogTime = 0;
-
     public static BlockEntity resolveBlockEntity(net.minecraft.world.level.Level level, BlockPos pos) {
         if (level == null || pos == null) return null;
 
-        long now = System.currentTimeMillis();
-        boolean shouldLog = (now - lastGyroResolveLogTime > 5000);
-        if (shouldLog) {
-            lastGyroResolveLogTime = now;
-            com.radiologistics.create.Radiologistics.LOGGER.info("DEBUG RESOLVE: start. level=" + level.getClass().getName() + " pos=" + pos);
-        }
-
         try {
             BlockEntity be = level.getBlockEntity(pos);
-            if (shouldLog) {
-                com.radiologistics.create.Radiologistics.LOGGER.info("DEBUG RESOLVE: step 1 (local) returned=" + (be != null ? be.getClass().getName() : "null"));
-            }
             if (be != null) return be;
-        } catch (Throwable ignored) {
-            if (shouldLog) {
-                com.radiologistics.create.Radiologistics.LOGGER.info("DEBUG RESOLVE: step 1 threw exception");
-            }
-        }
+        } catch (Throwable ignored) {}
 
         if (com.radiologistics.create.Radiologistics.isServerStopping) {
             return null;
@@ -674,29 +1185,16 @@ public class MainComputerBlockEntity extends BlockEntity {
         if (getLevelMethod != null && isSableSubLevel(level)) {
             try {
                 net.minecraft.world.level.Level parentLevel = (net.minecraft.world.level.Level) getLevelMethod.invoke(level);
-                if (shouldLog) {
-                    com.radiologistics.create.Radiologistics.LOGGER.info("DEBUG RESOLVE: step 4 (parent) level=" + (parentLevel != null ? parentLevel.getClass().getName() : "null"));
-                }
                 if (parentLevel != null) {
                     BlockEntity be = parentLevel.getBlockEntity(pos);
-                    if (shouldLog) {
-                        com.radiologistics.create.Radiologistics.LOGGER.info("DEBUG RESOLVE: step 4 (parent) returned=" + (be != null ? be.getClass().getName() : "null"));
-                    }
                     if (be != null) return be;
                 }
-            } catch (Throwable ignored) {
-                if (shouldLog) {
-                    com.radiologistics.create.Radiologistics.LOGGER.info("DEBUG RESOLVE: step 4 threw exception");
-                }
-            }
+            } catch (Throwable ignored) {}
         }
 
         if (companionInstance != null && getContainingMethod != null) {
             try {
                 Object subLevel = getContainingMethod.invoke(companionInstance, level, pos);
-                if (shouldLog) {
-                    com.radiologistics.create.Radiologistics.LOGGER.info("DEBUG RESOLVE: step 5 (containing) subLevel=" + (subLevel != null ? subLevel.getClass().getName() : "null"));
-                }
                 if (subLevel != null) {
                     try {
                         Object plot = subLevel.getClass().getMethod("getPlot").invoke(subLevel);
@@ -706,23 +1204,12 @@ public class MainComputerBlockEntity extends BlockEntity {
                             net.minecraft.world.level.chunk.LevelChunk chunk = (net.minecraft.world.level.chunk.LevelChunk) getChunkMethod.invoke(plot, chunkPos);
                             if (chunk != null) {
                                 BlockEntity be = chunk.getBlockEntity(pos);
-                                if (shouldLog) {
-                                    com.radiologistics.create.Radiologistics.LOGGER.info("DEBUG RESOLVE: step 5 (containing chunk) returned=" + (be != null ? be.getClass().getName() : "null"));
-                                }
                                 if (be != null) return be;
                             }
                         }
-                    } catch (Throwable ignored) {
-                        if (shouldLog) {
-                            com.radiologistics.create.Radiologistics.LOGGER.info("DEBUG RESOLVE: step 5 (containing chunk) threw exception");
-                        }
-                    }
+                    } catch (Throwable ignored) {}
                 }
-            } catch (Throwable ignored) {
-                if (shouldLog) {
-                    com.radiologistics.create.Radiologistics.LOGGER.info("DEBUG RESOLVE: step 5 threw exception");
-                }
-            }
+            } catch (Throwable ignored) {}
         }
 
         return null;
@@ -751,20 +1238,43 @@ public class MainComputerBlockEntity extends BlockEntity {
         }
         trackedTvMocks.clear();
 
-        if (isSableSubLevel(level)) {
+        if (isSableSubLevel(level) || (worldPosition != null && com.radiologistics.create.compat.SableIntegrationHelper.isInSubLevel(level, worldPosition))) {
             return;
         }
 
+        List<net.minecraft.world.item.ItemStack> cassettesToTrack = new ArrayList<>();
         if (!cassette.isEmpty()) {
+            cassettesToTrack.add(cassette);
+        }
 
-            Object computerMock = com.radiologistics.create.compat.VistaIntegrationHelper.createMockTv(level, worldPosition, getBlockState(), cassette);
+        for (BlockPos camPos : getCameras()) {
+            if (camPos != null && level.isLoaded(camPos)) {
+                BlockEntity camBe = level.getBlockEntity(camPos);
+                if (camBe != null) {
+                    com.radiologistics.create.compat.VistaIntegrationHelper.ensureCameraLinked(level, camBe);
+                    java.util.UUID camUuid = com.radiologistics.create.compat.VistaIntegrationHelper.getCameraUUID(camBe);
+                    if (camUuid != null) {
+                        net.minecraft.world.item.ItemStack synthCassette = com.radiologistics.create.compat.VistaIntegrationHelper.createSyntheticCassette(camUuid);
+                        if (!synthCassette.isEmpty()) {
+                            cassettesToTrack.add(synthCassette);
+                        }
+                    }
+                }
+            }
+        }
+
+        for (net.minecraft.world.item.ItemStack c : cassettesToTrack) {
+            Object computerMock = com.radiologistics.create.compat.VistaIntegrationHelper.createMockTv(level, worldPosition, getBlockState(), c);
             if (computerMock != null) {
                 com.radiologistics.create.compat.VistaIntegrationHelper.trackTv(computerMock);
                 trackedTvMocks.add(computerMock);
             }
 
             for (BlockPos screenPos : getScreens()) {
-                Object screenMock = com.radiologistics.create.compat.VistaIntegrationHelper.createMockTv(level, screenPos, getBlockState(), cassette);
+                if (com.radiologistics.create.compat.SableIntegrationHelper.isInSubLevel(level, screenPos)) {
+                    continue;
+                }
+                Object screenMock = com.radiologistics.create.compat.VistaIntegrationHelper.createMockTv(level, screenPos, getBlockState(), c);
                 if (screenMock != null) {
                     com.radiologistics.create.compat.VistaIntegrationHelper.trackTv(screenMock);
                     trackedTvMocks.add(screenMock);
@@ -784,41 +1294,104 @@ public class MainComputerBlockEntity extends BlockEntity {
         return displayLinkPos;
     }
 
+    public List<BlockPos> getCameras() {
+        List<BlockPos> cameras = new ArrayList<>();
+        List<Integer> indices = new ArrayList<>();
+        for (String key : linkedModules.keySet()) {
+            if (key.startsWith("camera_")) {
+                try {
+                    indices.add(Integer.parseInt(key.substring("camera_".length())));
+                } catch (NumberFormatException ignored) {}
+            }
+        }
+        Collections.sort(indices);
+        for (int idx : indices) {
+            BlockPos p = linkedModules.get("camera_" + idx);
+            if (p != null && !cameras.contains(p)) {
+                cameras.add(p);
+            }
+        }
+        if (linkedModules.containsKey("camera")) {
+            BlockPos p = linkedModules.get("camera");
+            if (p != null && !cameras.contains(p)) {
+                cameras.add(0, p);
+            }
+        }
+        return cameras;
+    }
+
     public java.util.Set<String> getConnectedModuleTypes() {
         java.util.Set<String> connected = new HashSet<>();
-        for (String type : new String[]{"redstone_link", "memory", "gyroscope", "antenna", "network_controller", "jammer", "audio", "screen", "cannon_mount", "servo_motor"}) {
+        for (String type : new String[]{"redstone_link", "memory", "gyroscope", "antenna", "network_controller", "jammer", "audio", "screen", "cannon_mount", "servo_motor", "servo_bearing"}) {
             if (isModuleConnected(type)) {
                 connected.add(type);
             }
         }
-        if (!getCassette().isEmpty()) {
+        if (!getCameras().isEmpty() || !getCassette().isEmpty()) {
+            connected.add("camera");
             connected.add("cassette_reader");
         }
         if (isDisplayLinkConnected()) {
             connected.add("display_link");
         }
-        for (String key : linkedModules.keySet()) {
-            if (key.startsWith("display_board_") || key.startsWith("jammer_") || key.startsWith("servo_motor_")
-                || key.startsWith("gyroscope_") || key.startsWith("screen_")) {
+        for (Map.Entry<String, BlockPos> entry : linkedModules.entrySet()) {
+            String key = entry.getKey();
+            BlockPos pos = entry.getValue();
+            if (level != null && level.isLoaded(pos)) {
+                BlockEntity be = resolveBlockEntity(level, pos);
+                if (key.startsWith("display_link_")) {
+                    if (be instanceof com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity dl && !dl.isRemoved()) {
+                        connected.add(key);
+                    }
+                } else if (key.startsWith("display_board_")) {
+                    if (!level.getBlockState(pos).isAir()) {
+                        connected.add(key);
+                    }
+                } else if (key.startsWith("jammer_")) {
+                    if (be instanceof IComputerLinkable && be.getBlockState().getBlock() instanceof BaseModuleBlock b && b.getModuleType().equals("jammer")) {
+                        connected.add(key);
+                    }
+                } else if (key.startsWith("servo_motor_")) {
+                    if (be instanceof ServoMotorBlockEntity) {
+                        connected.add(key);
+                    }
+                } else if (key.startsWith("servo_bearing_")) {
+                    if (be instanceof IServoBearing) {
+                        connected.add(key);
+                    }
+                } else if (key.startsWith("cannon_mount_")) {
+                    if (be != null && be.getClass().getName().contains("CannonMountBlockEntity")) {
+                        connected.add(key);
+                    }
+                } else if (key.startsWith("gyroscope_")) {
+                    if (be instanceof IComputerLinkable && be.getBlockState().getBlock() instanceof BaseModuleBlock b && b.getModuleType().equals("gyroscope")) {
+                        connected.add(key);
+                    }
+                } else if (key.startsWith("screen_")) {
+                    if (be instanceof ScreenBlockEntity) {
+                        connected.add(key);
+                    }
+                } else if (key.startsWith("camera_")) {
+                    if (be != null && be.getClass().getName().equals("net.mehvahdjukaar.vista.common.view_finder.ViewFinderBlockEntity")) {
+                        connected.add(key);
+                    }
+                }
+            } else if (level == null || !level.isLoaded(pos)) {
                 connected.add(key);
             }
         }
         boolean helmetLinked = false;
         if (level != null) {
             if (level.isClientSide()) {
-                net.minecraft.client.player.LocalPlayer lp = net.minecraft.client.Minecraft.getInstance().player;
-                if (lp != null) {
-                    net.minecraft.world.item.ItemStack head = lp.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
-                    if (head.getItem() instanceof com.radiologistics.create.item.PilotHelmetItem && isHelmetLinked(head, worldPosition)) {
-                        helmetLinked = true;
-                    }
+                net.minecraft.world.entity.player.Player lp = com.radiologistics.create.item.ClientHelper.getLocalPlayer();
+                if (lp != null && isPlayerHelmetLinked(lp, worldPosition)) {
+                    helmetLinked = true;
                 }
             } else {
                 net.minecraft.server.MinecraftServer server = level.getServer();
                 if (server != null) {
                     for (net.minecraft.server.level.ServerPlayer p : server.getPlayerList().getPlayers()) {
-                        net.minecraft.world.item.ItemStack head = p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
-                        if (head.getItem() instanceof com.radiologistics.create.item.PilotHelmetItem && isHelmetLinked(head, worldPosition)) {
+                        if (isPlayerHelmetLinked(p, worldPosition)) {
                             helmetLinked = true;
                             break;
                         }
@@ -862,7 +1435,23 @@ public class MainComputerBlockEntity extends BlockEntity {
         }
     }
 
+    private boolean isPlayerHelmetLinked(net.minecraft.world.entity.player.Player p, BlockPos computerPos) {
+        if (p == null || computerPos == null) return false;
+        net.minecraft.world.item.ItemStack head = p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
+        if (isHelmetLinked(head, computerPos)) return true;
+        if (isHelmetLinked(p.getMainHandItem(), computerPos)) return true;
+        if (isHelmetLinked(p.getOffhandItem(), computerPos)) return true;
+        for (net.minecraft.world.item.ItemStack stack : p.getInventory().items) {
+            if (isHelmetLinked(stack, computerPos)) return true;
+        }
+        for (net.minecraft.world.item.ItemStack stack : p.getInventory().armor) {
+            if (isHelmetLinked(stack, computerPos)) return true;
+        }
+        return false;
+    }
+
     private boolean isHelmetLinked(net.minecraft.world.item.ItemStack head, BlockPos computerPos) {
+        if (head == null || head.isEmpty() || !(head.getItem() instanceof com.radiologistics.create.item.PilotHelmetItem)) return false;
         net.minecraft.world.item.component.CustomData customData = head.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
         if (customData != null) {
             CompoundTag tag = customData.copyTag();
@@ -885,6 +1474,15 @@ public class MainComputerBlockEntity extends BlockEntity {
     }
 
     public BlockPos getModulePos(String type) {
+        if (type.equals("cannon_mount")) {
+            List<BlockPos> list = getCannons();
+            return list.isEmpty() ? null : list.get(0);
+        }
+        if (type.equals("servo_bearing")) {
+            List<BlockPos> list = getServoBearings();
+            return list.isEmpty() ? null : list.get(0);
+        }
+
         if (type.equals("gyroscope")) {
             List<BlockPos> list = getGyroscopes();
             return list.isEmpty() ? null : list.get(0);
@@ -974,6 +1572,13 @@ public class MainComputerBlockEntity extends BlockEntity {
                     }
                 }
             }
+
+            BlockPos audioPos = getModulePos("audio");
+            if (audioPos != null) {
+                com.radiologistics.create.node.nodes.AudioPlayNode.stopPlaying(audioPos, level);
+            }
+            com.radiologistics.create.node.nodes.AudioPlayNode.stopPlaying(worldPosition, level);
+            com.radiologistics.create.node.nodes.HelmetAudiosetNode.stopPlaying(worldPosition, level);
         }
     }
 
@@ -987,8 +1592,7 @@ public class MainComputerBlockEntity extends BlockEntity {
                 || (mcServer != null && !mcServer.isRunning());
 
         if (serverStopping) {
-
-            trackedTvMocks.clear();
+            untrackCassette();
             forcedChunks.clear();
             forcedLevelKey = null;
             return;
@@ -1071,119 +1675,144 @@ public class MainComputerBlockEntity extends BlockEntity {
             }
         }
 
-        if (isModuleConnected("redstone_link")) {
-            for (AlgoNode node : graph.getNodes().values()) {
-                if (node instanceof LinkInputNode lin) {
-                    VirtualLinkable linkable = new VirtualLinkable(this, lin.getId(), lin.getFreq1(), lin.getFreq2(), true);
-                    activeLinkables.put(lin.getId(), linkable);
-                    com.simibubi.create.Create.REDSTONE_LINK_NETWORK_HANDLER.addToNetwork(level, linkable);
-                } else if (node instanceof LinkOutputNode lon) {
-                    VirtualLinkable linkable = new VirtualLinkable(this, lon.getId(), lon.getFreq1(), lon.getFreq2(), false);
-                    activeLinkables.put(lon.getId(), linkable);
-                    com.simibubi.create.Create.REDSTONE_LINK_NETWORK_HANDLER.addToNetwork(level, linkable);
-                }
+        for (AlgoNode node : graph.getNodes().values()) {
+            if (node instanceof LinkInputNode lin) {
+                VirtualLinkable linkable = new VirtualLinkable(this, lin.getId(), lin.getFreq1(), lin.getFreqColor1(), lin.getFreq2(), lin.getFreqColor2(), true);
+                activeLinkables.put(lin.getId(), linkable);
+                com.simibubi.create.Create.REDSTONE_LINK_NETWORK_HANDLER.addToNetwork(level, linkable);
+                linkable.updatePowerFromNetwork();
+                lin.setReceivedStrength(linkable.getReceivedStrength());
+            } else if (node instanceof LinkOutputNode lon) {
+                VirtualLinkable linkable = new VirtualLinkable(this, lon.getId(), lon.getFreq1(), lon.getFreqColor1(), lon.getFreq2(), lon.getFreqColor2(), false);
+                activeLinkables.put(lon.getId(), linkable);
+                com.simibubi.create.Create.REDSTONE_LINK_NETWORK_HANDLER.addToNetwork(level, linkable);
             }
         }
     }
 
     public void evaluateGraph() {
         if (level == null || level.isClientSide()) return;
+        if (isEvaluating) return;
+        isEvaluating = true;
+        try {
+            clearActiveJammedRanges();
+            com.radiologistics.create.node.EvaluationContext context = new com.radiologistics.create.node.EvaluationContext(level, worldPosition, this, graph);
+            graph.evaluate(context);
 
-        clearActiveJammedRanges();
-        com.radiologistics.create.node.EvaluationContext context = new com.radiologistics.create.node.EvaluationContext(level, worldPosition, this, graph);
-        graph.evaluate(context);
+            Map<Direction, Integer> newOutputs = new EnumMap<>(Direction.class);
+            for (Direction dir : Direction.values()) {
+                newOutputs.put(dir, 0);
+            }
 
-        Map<Direction, Integer> newOutputs = new EnumMap<>(Direction.class);
-        for (Direction dir : Direction.values()) {
-            newOutputs.put(dir, 0);
-        }
-
-        for (AlgoNode node : graph.getNodes().values()) {
-            if (node instanceof RedstoneOutputNode outNode) {
-                Direction dir = parseDirection(outNode.getSide());
-                if (dir != null) {
-                    int currentMax = newOutputs.getOrDefault(dir, 0);
-                    newOutputs.put(dir, Math.max(currentMax, outNode.getPowerLevel()));
+            for (AlgoNode node : graph.getNodes().values()) {
+                if (node instanceof RedstoneOutputNode outNode) {
+                    Direction dir = parseDirection(outNode.getSide());
+                    if (dir != null) {
+                        int currentMax = newOutputs.getOrDefault(dir, 0);
+                        newOutputs.put(dir, Math.max(currentMax, outNode.getPowerLevel()));
+                    }
                 }
             }
-        }
 
-        if (isModuleConnected("redstone_link")) {
-            for (AlgoNode node : graph.getNodes().values()) {
-                if (node instanceof LinkOutputNode lon) {
-                    VirtualLinkable linkable = activeLinkables.get(lon.getId());
-                    if (linkable != null) {
-                        int oldStrength = linkable.getTransmittedStrength();
-                        int newStrength = lon.getPowerLevel();
-                        if (oldStrength != newStrength) {
-                            linkable.setTransmittedStrength(newStrength);
-                            com.simibubi.create.Create.REDSTONE_LINK_NETWORK_HANDLER.updateNetworkOf(level, linkable);
+            if (!activeLinkables.isEmpty()) {
+                for (AlgoNode node : graph.getNodes().values()) {
+                    if (node instanceof LinkOutputNode lon) {
+                        VirtualLinkable linkable = activeLinkables.get(lon.getId());
+                        if (linkable != null) {
+                            int oldStrength = linkable.getTransmittedStrength();
+                            int newStrength = lon.getPowerLevel();
+                            if (oldStrength != newStrength) {
+                                linkable.setTransmittedStrength(newStrength);
+                                com.simibubi.create.Create.REDSTONE_LINK_NETWORK_HANDLER.updateNetworkOf(level, linkable);
+                            }
+                        }
+                    }
+                }
+
+                boolean linkActive = false;
+                for (VirtualLinkable linkable : activeLinkables.values()) {
+                    if (linkable.isListening() && linkable.getReceivedStrength() > 0) {
+                        linkActive = true;
+                        break;
+                    }
+                    if (!linkable.isListening() && linkable.getTransmittedStrength() > 0) {
+                        linkActive = true;
+                        break;
+                    }
+                }
+                BlockPos linkPos = getModulePos("redstone_link");
+                if (linkPos != null && level != null) {
+                    BlockState linkState = level.getBlockState(linkPos);
+                    if (linkState.getBlock() instanceof RedstoneLinkModuleBlock) {
+                        boolean currentlyActive = linkState.getValue(RedstoneLinkModuleBlock.ACTIVE);
+                        if (currentlyActive != linkActive) {
+                            level.setBlock(linkPos, linkState.setValue(RedstoneLinkModuleBlock.ACTIVE, linkActive), 3);
                         }
                     }
                 }
             }
 
-            boolean linkActive = false;
-            for (VirtualLinkable linkable : activeLinkables.values()) {
-                if (linkable.isListening() && linkable.getReceivedStrength() > 0) {
-                    linkActive = true;
-                    break;
-                }
-                if (!linkable.isListening() && linkable.getTransmittedStrength() > 0) {
-                    linkActive = true;
-                    break;
+            updateRedstoneOutputs(newOutputs);
+
+            boolean hasScreenNode = false;
+            boolean hasHelmetScreenNode = false;
+            boolean hasAudioPlayNode = false;
+            boolean hasHelmetAudiosetNode = false;
+            for (AlgoNode node : graph.getNodes().values()) {
+                if (node instanceof ScreenNode) {
+                    hasScreenNode = true;
+                } else if (node instanceof HelmetScreenNode) {
+                    hasHelmetScreenNode = true;
+                } else if (node instanceof AudioPlayNode) {
+                    hasAudioPlayNode = true;
+                } else if (node instanceof HelmetAudiosetNode) {
+                    hasHelmetAudiosetNode = true;
                 }
             }
-            BlockPos linkPos = getModulePos("redstone_link");
-            if (linkPos != null && level != null) {
-                BlockState linkState = level.getBlockState(linkPos);
-                if (linkState.getBlock() instanceof RedstoneLinkModuleBlock) {
-                    boolean currentlyActive = linkState.getValue(RedstoneLinkModuleBlock.ACTIVE);
-                    if (currentlyActive != linkActive) {
-                        level.setBlock(linkPos, linkState.setValue(RedstoneLinkModuleBlock.ACTIVE, linkActive), 3);
+
+            if (!hasScreenNode && isModuleConnected("screen")) {
+                BlockPos screenPos = getModulePos("screen");
+                if (screenPos != null) {
+                    BlockEntity be = resolveBlockEntity(level, screenPos);
+                    if (be instanceof ScreenBlockEntity screen) {
+                        screen.setGizmosJson("[]");
                     }
                 }
             }
-        }
 
-        updateRedstoneOutputs(newOutputs);
-
-        boolean hasScreenNode = false;
-        boolean hasHelmetScreenNode = false;
-        for (AlgoNode node : graph.getNodes().values()) {
-            if (node instanceof ScreenNode) {
-                hasScreenNode = true;
-            } else if (node instanceof HelmetScreenNode) {
-                hasHelmetScreenNode = true;
-            }
-        }
-
-        if (!hasScreenNode && isModuleConnected("screen")) {
-            BlockPos screenPos = getModulePos("screen");
-            if (screenPos != null) {
-                BlockEntity be = resolveBlockEntity(level, screenPos);
-                if (be instanceof ScreenBlockEntity screen) {
-                    screen.setGizmosJson("[]");
+            if (!hasAudioPlayNode) {
+                BlockPos audioPos = getModulePos("audio");
+                if (audioPos != null) {
+                    AudioPlayNode.stopPlaying(audioPos, level);
                 }
             }
-        }
 
-        if (!hasHelmetScreenNode) {
-            net.minecraft.server.MinecraftServer server = level.getServer();
-            if (server != null) {
-                for (net.minecraft.server.level.ServerPlayer p : server.getPlayerList().getPlayers()) {
-                    net.minecraft.world.item.ItemStack head = p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
-                    if (head.getItem() instanceof PilotHelmetItem) {
-                        net.minecraft.world.item.component.CustomData customData = head.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-                        if (customData != null) {
-                            CompoundTag tag = customData.copyTag();
-                            if (tag.contains("LinkedComputer") && BlockPos.of(tag.getLong("LinkedComputer")).equals(worldPosition)) {
-                                PacketDistributor.sendToPlayer(p, new SyncHelmetGizmosPacket(worldPosition, "[]"));
+            if (!hasHelmetAudiosetNode) {
+                HelmetAudiosetNode.stopPlaying(worldPosition, level);
+            }
+
+            if (hasHelmetScreenNode) {
+                hadHelmetScreen = true;
+            } else if (hadHelmetScreen) {
+                hadHelmetScreen = false;
+                net.minecraft.server.MinecraftServer server = level.getServer();
+                if (server != null) {
+                    for (net.minecraft.server.level.ServerPlayer p : server.getPlayerList().getPlayers()) {
+                        net.minecraft.world.item.ItemStack head = p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
+                        if (head.getItem() instanceof PilotHelmetItem) {
+                            net.minecraft.world.item.component.CustomData customData = head.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+                            if (customData != null) {
+                                CompoundTag tag = customData.copyTag();
+                                if (tag.contains("LinkedComputer") && BlockPos.of(tag.getLong("LinkedComputer")).equals(worldPosition)) {
+                                    PacketDistributor.sendToPlayer(p, new SyncHelmetGizmosPacket(worldPosition, "[]"));
+                                }
                             }
                         }
                     }
                 }
             }
+        } finally {
+            isEvaluating = false;
         }
     }
 
@@ -1231,60 +1860,83 @@ public class MainComputerBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        tag.put("graph", graph.toNBT());
-        if (!cassette.isEmpty()) {
-            tag.put("cassette", cassette.save(registries));
-        }
+        try {
+            tag.put("graph", graph.toNBT());
+            if (!cassette.isEmpty()) {
+                tag.put("cassette", cassette.save(registries));
+            }
 
-        CompoundTag outputsTag = new CompoundTag();
-        for (Direction dir : Direction.values()) {
-            outputsTag.putInt(dir.name(), redstoneOutputs.getOrDefault(dir, 0));
-        }
-        tag.put("outputs", outputsTag);
+            CompoundTag outputsTag = new CompoundTag();
+            for (Direction dir : Direction.values()) {
+                outputsTag.putInt(dir.name(), redstoneOutputs.getOrDefault(dir, 0));
+            }
+            tag.put("outputs", outputsTag);
 
-        CompoundTag modulesTag = new CompoundTag();
-        for (Map.Entry<String, BlockPos> entry : linkedModules.entrySet()) {
-            BlockPos modulePos = entry.getValue();
-            CompoundTag offsetTag = new CompoundTag();
-            offsetTag.putInt("dx", modulePos.getX() - worldPosition.getX());
-            offsetTag.putInt("dy", modulePos.getY() - worldPosition.getY());
-            offsetTag.putInt("dz", modulePos.getZ() - worldPosition.getZ());
-            modulesTag.put(entry.getKey(), offsetTag);
-        }
-        tag.put("linkedModules", modulesTag);
+            if (worldPosition != null) {
+                CompoundTag modulesTag = new CompoundTag();
+                for (Map.Entry<String, BlockPos> entry : new ArrayList<>(linkedModules.entrySet())) {
+                    BlockPos modulePos = entry.getValue();
+                    if (modulePos != null) {
+                        CompoundTag offsetTag = new CompoundTag();
+                        offsetTag.putInt("dx", modulePos.getX() - worldPosition.getX());
+                        offsetTag.putInt("dy", modulePos.getY() - worldPosition.getY());
+                        offsetTag.putInt("dz", modulePos.getZ() - worldPosition.getZ());
+                        modulesTag.put(entry.getKey(), offsetTag);
+                    }
+                }
+                tag.put("linkedModules", modulesTag);
+            }
 
-        tag.putDouble("cachedTargetX", cachedTargetX);
-        tag.putDouble("cachedTargetY", cachedTargetY);
-        tag.putDouble("cachedTargetZ", cachedTargetZ);
-        tag.putString("cachedTargetName", cachedTargetName);
-        tag.putInt("cachedTracksCount", cachedTracksCount);
-        net.minecraft.nbt.ListTag targetsTag = new net.minecraft.nbt.ListTag();
-        for (com.radiologistics.create.compat.RadarIntegration.TargetInfo target : cachedTargets) {
-            CompoundTag tTag = new CompoundTag();
-            tTag.putDouble("x", target.x());
-            tTag.putDouble("y", target.y());
-            tTag.putDouble("z", target.z());
-            tTag.putString("name", target.name());
-            targetsTag.add(tTag);
-        }
-        tag.put("cachedTargets", targetsTag);
-        tag.putInt("jammedMaxChannel", jammedMaxChannel);
-        tag.putString("displayLinkText", displayLinkText);
-        tag.putLong("lastDisplayLinkUpdate", lastDisplayLinkUpdate);
-        if (displayLinkPos != null) {
-            tag.putInt("displayLinkDx", displayLinkPos.getX() - worldPosition.getX());
-            tag.putInt("displayLinkDy", displayLinkPos.getY() - worldPosition.getY());
-            tag.putInt("displayLinkDz", displayLinkPos.getZ() - worldPosition.getZ());
-        }
+            tag.putDouble("cachedTargetX", cachedTargetX);
+            tag.putDouble("cachedTargetY", cachedTargetY);
+            tag.putDouble("cachedTargetZ", cachedTargetZ);
+            tag.putString("cachedTargetName", cachedTargetName != null ? cachedTargetName : "");
+            tag.putInt("cachedTracksCount", cachedTracksCount);
+            net.minecraft.nbt.ListTag targetsTag = new net.minecraft.nbt.ListTag();
+            for (com.radiologistics.create.compat.RadarIntegration.TargetInfo target : new ArrayList<>(cachedTargets)) {
+                if (target != null) {
+                    CompoundTag tTag = new CompoundTag();
+                    tTag.putDouble("x", target.x());
+                    tTag.putDouble("y", target.y());
+                    tTag.putDouble("z", target.z());
+                    tTag.putString("name", target.name() != null ? target.name() : "");
+                    targetsTag.add(tTag);
+                }
+            }
+            tag.put("cachedTargets", targetsTag);
+            tag.putInt("jammedMaxChannel", jammedMaxChannel);
+            CompoundTag dlTextsTag = new CompoundTag();
+            for (Map.Entry<Integer, String> entry : new ArrayList<>(displayLinkTexts.entrySet())) {
+                if (entry.getKey() != null && entry.getValue() != null) {
+                    dlTextsTag.putString(String.valueOf(entry.getKey()), entry.getValue());
+                }
+            }
+            tag.put("displayLinkTexts", dlTextsTag);
+            tag.putString("displayLinkText", getDisplayLinkText(0));
+            tag.putLong("lastDisplayLinkUpdate", lastDisplayLinkUpdate);
+            if (displayLinkPos != null && worldPosition != null) {
+                tag.putInt("displayLinkDx", displayLinkPos.getX() - worldPosition.getX());
+                tag.putInt("displayLinkDy", displayLinkPos.getY() - worldPosition.getY());
+                tag.putInt("displayLinkDz", displayLinkPos.getZ() - worldPosition.getZ());
+            }
 
-        CompoundTag forcedChunksTag = new CompoundTag();
-        long[] forcedLongs = forcedChunks.stream().mapToLong(Long::longValue).toArray();
-        forcedChunksTag.putLongArray("chunks", forcedLongs);
-        if (forcedLevelKey != null) {
-            forcedChunksTag.putString("level", forcedLevelKey.location().toString());
+            boolean inSubLevel = level != null && (isSableSubLevel(level) || (worldPosition != null && com.radiologistics.create.compat.SableIntegrationHelper.isInSubLevel(level, worldPosition)));
+            if (!inSubLevel) {
+                CompoundTag forcedChunksTag = new CompoundTag();
+                long[] forcedLongs;
+                synchronized (forcedChunks) {
+                    forcedLongs = forcedChunks.stream().mapToLong(Long::longValue).toArray();
+                }
+                forcedChunksTag.putLongArray("chunks", forcedLongs);
+                if (forcedLevelKey != null) {
+                    forcedChunksTag.putString("level", forcedLevelKey.location().toString());
+                }
+                tag.put("forcedChunksData", forcedChunksTag);
+            }
+            tag.putString("cameraGizmosJson", cameraGizmosJson != null ? cameraGizmosJson : "[]");
+        } catch (Throwable t) {
+            com.radiologistics.create.Radiologistics.LOGGER.error("Error saving computer data at " + worldPosition, t);
         }
-        tag.put("forcedChunksData", forcedChunksTag);
-        tag.putString("cameraGizmosJson", cameraGizmosJson);
     }
 
     @Override
@@ -1343,7 +1995,23 @@ public class MainComputerBlockEntity extends BlockEntity {
             }
         }
         jammedMaxChannel = tag.getInt("jammedMaxChannel");
-        displayLinkText = tag.getString("displayLinkText");
+        displayLinkTexts.clear();
+        if (tag.contains("displayLinkTexts")) {
+            CompoundTag dlTexts = tag.getCompound("displayLinkTexts");
+            for (String key : dlTexts.getAllKeys()) {
+                try {
+                    displayLinkTexts.put(Integer.parseInt(key), dlTexts.getString(key));
+                } catch (NumberFormatException ignored) {}
+            }
+        }
+        if (tag.contains("displayLinkText")) {
+            displayLinkText = tag.getString("displayLinkText");
+            if (!displayLinkTexts.containsKey(0)) {
+                displayLinkTexts.put(0, displayLinkText);
+            }
+        } else {
+            displayLinkText = getDisplayLinkText(0);
+        }
         lastDisplayLinkUpdate = tag.getLong("lastDisplayLinkUpdate");
         if (tag.contains("displayLinkDx") && tag.contains("displayLinkDy") && tag.contains("displayLinkDz")) {
             int dx = tag.getInt("displayLinkDx");
@@ -1429,8 +2097,161 @@ public class MainComputerBlockEntity extends BlockEntity {
                 }
             }
 
-            if (level.getGameTime() % 40 == 0) {
-                com.radiologistics.create.Radiologistics.LOGGER.info("DEBUG COMPUTER: pos=" + worldPosition + " linkedModules=" + linkedModules);
+            if (level.getGameTime() % 5 == 0) {
+                List<Map.Entry<String, BlockPos>> deadModules = new ArrayList<>();
+                for (Map.Entry<String, BlockPos> entry : linkedModules.entrySet()) {
+                    String key = entry.getKey();
+                    BlockPos pos = entry.getValue();
+                    if (level.isLoaded(pos)) {
+                        BlockEntity be = resolveBlockEntity(level, pos);
+                        if (key.startsWith("display_link_") || key.equals("display_link")) {
+                            if (!(be instanceof com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity dl) || dl.isRemoved()) {
+                                deadModules.add(entry);
+                            }
+                        } else if (key.startsWith("jammer_") || key.equals("jammer")) {
+                            if (!(be instanceof IComputerLinkable && be.getBlockState().getBlock() instanceof BaseModuleBlock b && b.getModuleType().equals("jammer"))) {
+                                deadModules.add(entry);
+                            }
+                        } else if (key.startsWith("servo_motor_") || key.equals("servo_motor")) {
+                            if (!(be instanceof ServoMotorBlockEntity)) {
+                                deadModules.add(entry);
+                            }
+                        } else if (key.startsWith("gyroscope_") || key.equals("gyroscope")) {
+                            if (!(be instanceof IComputerLinkable && be.getBlockState().getBlock() instanceof BaseModuleBlock b && b.getModuleType().equals("gyroscope"))) {
+                                deadModules.add(entry);
+                            }
+                        } else if (key.startsWith("screen_") || key.equals("screen")) {
+                            if (!(be instanceof ScreenBlockEntity)) {
+                                deadModules.add(entry);
+                            }
+                        } else if (key.startsWith("camera_") || key.equals("camera")) {
+                            if (be == null || !be.getClass().getName().equals("net.mehvahdjukaar.vista.common.view_finder.ViewFinderBlockEntity")) {
+                                deadModules.add(entry);
+                            }
+                        } else if (key.equals("network_controller")) {
+                            boolean valid = be != null && be.getClass().getName().equals("com.happysg.radar.block.controller.networkcontroller.NetworkFiltererBlockEntity");
+                            if (!valid && level != null && level.isLoaded(pos)) {
+                                net.minecraft.resources.ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock());
+                                valid = id.getNamespace().equals("create_radar") && id.getPath().equals("network_filterer");
+                            }
+                            if (!valid) {
+                                deadModules.add(entry);
+                            }
+                        } else if (key.startsWith("cannon_mount_") || key.equals("cannon_mount")) {
+                            if (be == null || be.isRemoved() || !be.getClass().getName().equals("rbasamoyai.createbigcannons.cannon_control.cannon_mount.CannonMountBlockEntity")) {
+                                deadModules.add(entry);
+                            }
+                        } else if (key.startsWith("servo_bearing_") || key.equals("servo_bearing")) {
+                            if (!(be instanceof IServoBearing sbe) || sbe.isRemoved()) {
+                                deadModules.add(entry);
+                            }
+                        } else if (key.startsWith("display_board_")) {
+                            if (level.getBlockState(pos).isAir()) {
+                                deadModules.add(entry);
+                            }
+                        }
+                    }
+                }
+                if (!deadModules.isEmpty()) {
+                    for (Map.Entry<String, BlockPos> dead : deadModules) {
+                        String key = dead.getKey();
+                        BlockPos pos = dead.getValue();
+                        if (key.startsWith("display_link_") || key.equals("display_link")) {
+                            unlinkModule("display_link", pos);
+                        } else if (key.startsWith("jammer_") || key.equals("jammer")) {
+                            unlinkModule("jammer", pos);
+                        } else if (key.startsWith("servo_motor_") || key.equals("servo_motor")) {
+                            unlinkModule("servo_motor", pos);
+                        } else if (key.startsWith("servo_bearing_") || key.equals("servo_bearing")) {
+                            unlinkModule("servo_bearing", pos);
+                        } else if (key.startsWith("cannon_mount_") || key.equals("cannon_mount")) {
+                            unlinkModule("cannon_mount", pos);
+                        } else if (key.startsWith("gyroscope_") || key.equals("gyroscope")) {
+                            unlinkModule("gyroscope", pos);
+                        } else if (key.startsWith("screen_") || key.equals("screen")) {
+                            unlinkModule("screen", pos);
+                        } else if (key.startsWith("camera_") || key.equals("camera")) {
+                            unlinkModule("camera", pos);
+                        } else if (key.startsWith("display_board_")) {
+                            unlinkDisplayBoard(pos);
+                        } else {
+                            unlinkModule(key);
+                        }
+                    }
+                }
+
+                if (displayLinkPos != null && level.isLoaded(displayLinkPos)) {
+                    BlockEntity dlBe = resolveBlockEntity(level, displayLinkPos);
+                    if (!(dlBe instanceof com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity dl) || dl.isRemoved()) {
+                        displayLinkPos = null;
+                        displayLinkText = "";
+                        displayLinkTexts.remove(0);
+                        setChanged();
+                        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+                    }
+                }
+
+                for (Map.Entry<String, BlockPos> entry : new ArrayList<>(linkedModules.entrySet())) {
+                    if (entry.getKey().startsWith("display_link_") || entry.getKey().equals("display_link")) {
+                        BlockPos dlPos = entry.getValue();
+                        BlockEntity dlBe = resolveBlockEntity(level, dlPos);
+                        if (dlBe instanceof com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity dl && !dl.isRemoved()) {
+                            if (isOutputDisplayLink(dl) || (isAdjacentToComputer(dlPos) && !shouldClaimAdjacentDisplayLink(dl))) {
+                                unlinkModule("display_link", dlPos);
+                                continue;
+                            }
+                            if (!worldPosition.equals(dl.getTargetPosition())) {
+                                dl.target(worldPosition);
+                                dl.setChanged();
+                            }
+                            DisplayLinkHelper.initAndGather(level, dl);
+                            if (dl.activeSource == null) {
+                                if (entry.getKey().startsWith("display_link_")) {
+                                    try {
+                                        int idx = Integer.parseInt(entry.getKey().substring("display_link_".length()));
+                                        displayLinkTexts.put(idx, "");
+                                    } catch (NumberFormatException ignored) {}
+                                } else {
+                                    displayLinkText = "";
+                                    displayLinkTexts.put(0, "");
+                                }
+                            }
+                        }
+                    }
+                }
+                for (Direction dir : Direction.values()) {
+                    BlockPos adjPos = worldPosition.relative(dir);
+                    if (level.isLoaded(adjPos)) {
+                        BlockEntity adjBe = resolveBlockEntity(level, adjPos);
+                        if (adjBe instanceof com.simibubi.create.content.redstone.displayLink.DisplayLinkBlockEntity dl && !dl.isRemoved() && shouldClaimAdjacentDisplayLink(dl)) {
+                            boolean isLinked = false;
+                            for (Map.Entry<String, BlockPos> entry : linkedModules.entrySet()) {
+                                if (entry.getKey().startsWith("display_link_") && entry.getValue().equals(adjPos)) {
+                                    isLinked = true;
+                                    break;
+                                }
+                            }
+                            if (!isLinked) {
+                                linkModule("display_link", adjPos);
+                            }
+                            if (!worldPosition.equals(dl.getTargetPosition())) {
+                                dl.target(worldPosition);
+                                dl.setChanged();
+                            }
+                            DisplayLinkHelper.initAndGather(level, dl);
+                            if (dl.activeSource == null) {
+                                for (Map.Entry<String, BlockPos> entry : linkedModules.entrySet()) {
+                                    if (entry.getKey().startsWith("display_link_") && entry.getValue().equals(adjPos)) {
+                                        try {
+                                            int idx = Integer.parseInt(entry.getKey().substring("display_link_".length()));
+                                            displayLinkTexts.put(idx, "");
+                                        } catch (NumberFormatException ignored) {}
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             boolean wasConnected = isModuleConnected("jammer");
@@ -1469,35 +2290,27 @@ public class MainComputerBlockEntity extends BlockEntity {
             BlockEntity be = resolveBlockEntity(level, pos);
             if (be != null && net.neoforged.fml.ModList.get().isLoaded("create_radar")) {
                 try {
-                    Class<?> integrationClass = Class.forName("com.radiologistics.create.compat.RadarIntegration");
-                    java.lang.reflect.Method getDetectedTargetsMethod = integrationClass.getMethod("getDetectedTargets", BlockEntity.class);
-                    List<?> targets = (List<?>) getDetectedTargetsMethod.invoke(null, be);
-
-                    int count = targets.size();
+                    List<com.radiologistics.create.compat.RadarIntegration.TargetInfo> targets = com.radiologistics.create.compat.RadarIntegration.getDetectedTargets(be);
+                    int count = targets != null ? targets.size() : 0;
                     double tx = 0.0;
                     double ty = 0.0;
                     double tz = 0.0;
                     String tname = "";
 
                     if (count > 0) {
-                        Object first = targets.get(0);
-                        tx = (double) first.getClass().getMethod("x").invoke(first);
-                        ty = (double) first.getClass().getMethod("y").invoke(first);
-                        tz = (double) first.getClass().getMethod("z").invoke(first);
-                        tname = (String) first.getClass().getMethod("name").invoke(first);
-                        if (tname == null) tname = "";
+                        com.radiologistics.create.compat.RadarIntegration.TargetInfo first = targets.get(0);
+                        tx = first.x();
+                        ty = first.y();
+                        tz = first.z();
+                        tname = first.name() != null ? first.name() : "";
                     }
 
                     List<com.radiologistics.create.compat.RadarIntegration.TargetInfo> newTargets = new ArrayList<>();
-                    int limit = Math.min(count, 16);
-                    for (int i = 0; i < limit; i++) {
-                        Object t = targets.get(i);
-                        double xVal = (double) t.getClass().getMethod("x").invoke(t);
-                        double yVal = (double) t.getClass().getMethod("y").invoke(t);
-                        double zVal = (double) t.getClass().getMethod("z").invoke(t);
-                        String nameVal = (String) t.getClass().getMethod("name").invoke(t);
-                        if (nameVal == null) nameVal = "";
-                        newTargets.add(new com.radiologistics.create.compat.RadarIntegration.TargetInfo(xVal, yVal, zVal, nameVal));
+                    if (targets != null) {
+                        int limit = Math.min(count, 16);
+                        for (int i = 0; i < limit; i++) {
+                            newTargets.add(targets.get(i));
+                        }
                     }
 
                     boolean listChanged = false;

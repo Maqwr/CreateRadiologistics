@@ -1,10 +1,14 @@
 package com.radiologistics.create.node.nodes;
 
+import com.radiologistics.create.block.MainComputerBlockEntity;
+import com.radiologistics.create.compat.SableIntegrationHelper;
 import com.radiologistics.create.node.AlgoNode;
 import com.radiologistics.create.node.EvaluationContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
 
@@ -51,32 +55,34 @@ public class GyroscopePositionNode extends AlgoNode {
 
     @Override
     public Object evaluate(String outputPort, Map<String, Object> inputValues, EvaluationContext context) {
-        if (context.getComputer() != null) {
-            BlockPos pos = context.getComputer().getModulePos("gyroscope_" + gyroIndex);
+        if (context != null && context.getComputer() != null && outputPort != null) {
+            BlockPos pos = context.getComputer().getGyroscopePos(gyroIndex);
+            if (pos == null) {
+                pos = context.getComputer().getModulePos("gyroscope_" + gyroIndex);
+                if (pos == null && gyroIndex == 0) {
+                    pos = context.getComputer().getModulePos("gyroscope");
+                }
+            }
             if (pos != null && context.getLevel() != null) {
-                BlockEntity be = com.radiologistics.create.block.MainComputerBlockEntity.resolveBlockEntity(context.getLevel(), pos);
+                BlockEntity be = MainComputerBlockEntity.resolveBlockEntity(context.getLevel(), pos);
                 if (be != null) {
                     BlockPos gyroPos = be.getBlockPos();
-                    net.minecraft.world.level.Level level = be.getLevel() != null ? be.getLevel() : context.getLevel();
+                    Level activeLevel = be.getLevel() != null ? be.getLevel() : context.getLevel();
+                    Vec3 worldVec = SableIntegrationHelper.projectOutOfSubLevel(activeLevel, Vec3.atCenterOf(gyroPos));
 
-                    try {
-                        Class<?> companionClass = Class.forName("dev.ryanhcode.sable.companion.SableCompanion");
-                        Object companion = companionClass.getField("INSTANCE").get(null);
-                        java.lang.reflect.Method projectMethod = companionClass.getMethod("projectOutOfSubLevel", net.minecraft.world.level.Level.class, net.minecraft.world.phys.Vec3.class);
-                        net.minecraft.world.phys.Vec3 projected = (net.minecraft.world.phys.Vec3) projectMethod.invoke(companion, level, new net.minecraft.world.phys.Vec3(gyroPos.getX(), gyroPos.getY(), gyroPos.getZ()));
-                        if (projected != null) {
-                            if (outputPort.equals("x")) return projected.x;
-                            if (outputPort.equals("y")) return projected.y;
-                            if (outputPort.equals("z")) return projected.z;
-                        }
-                    } catch (Exception ignored) {}
-
-                    if (outputPort.equals("x")) return (double) gyroPos.getX();
-                    if (outputPort.equals("y")) return (double) gyroPos.getY();
-                    if (outputPort.equals("z")) return (double) gyroPos.getZ();
+                    String port = outputPort.toLowerCase(Locale.ROOT);
+                    if (port.equals("x")) return cleanCoord(worldVec.x);
+                    if (port.equals("y")) return cleanCoord(worldVec.y);
+                    if (port.equals("z")) return cleanCoord(worldVec.z);
                 }
             }
         }
         return 0.0;
+    }
+
+    private static double cleanCoord(double val) {
+        if (Double.isNaN(val) || Double.isInfinite(val)) return 0.0;
+        double rounded = Math.round(val * 10000.0) / 10000.0;
+        return rounded == 0.0 ? 0.0 : rounded;
     }
 }

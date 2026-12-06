@@ -347,7 +347,7 @@ public class RadiologisticsPonderScenes {
 
         scene.addKeyframe();
         scene.overlay().showText(100)
-            .text("Once connected, you can program node logic to set the motor's target angle and retrieve current feedback.")
+            .text("Once connected, you can program node logic to set the motor's rotation speed ratio (-1.0 to 1.0) proportional to the input shaft.")
             .pointAt(util.vector().centerOf(servoPos));
         scene.idle(110);
     }

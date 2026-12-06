@@ -97,8 +97,13 @@ public class RadioTransmitterBlock extends Block implements EntityBlock, com.sim
                     transmitter.clientTick(lvl, pos, st);
                 }
             };
+        } else {
+            return (lvl, pos, st, be) -> {
+                if (be instanceof RadioTransmitterBlockEntity transmitter) {
+                    transmitter.serverTick(lvl, pos, st);
+                }
+            };
         }
-        return null;
     }
 
     @Override

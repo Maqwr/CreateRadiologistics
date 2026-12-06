@@ -37,6 +37,7 @@ public class ScreenBlockEntityRenderer implements BlockEntityRenderer<ScreenBloc
                         com.mojang.blaze3d.systems.RenderSystem.disableBlend();
                     }))
                     .setDepthTestState(new net.minecraft.client.renderer.RenderStateShard.DepthTestStateShard("lequal", 515))
+                    .setCullState(new net.minecraft.client.renderer.RenderStateShard.CullStateShard(false))
                     .createCompositeState(false)
     );
 
@@ -193,7 +194,6 @@ public class ScreenBlockEntityRenderer implements BlockEntityRenderer<ScreenBloc
                     ? bs : Minecraft.getInstance().renderBuffers().bufferSource();
 
             renderFace(arr, poseStack, buffer, facing, false, blockEntity, 0xF000F0, width, height);
-            renderFace(arr, poseStack, buffer, facing, true, blockEntity, 0xF000F0, width, height);
 
         } catch (Exception e) {
             com.radiologistics.create.Radiologistics.LOGGER.error("Error rendering screen block entity", e);
@@ -317,12 +317,7 @@ public class ScreenBlockEntityRenderer implements BlockEntityRenderer<ScreenBloc
                 default    -> {}
             }
 
-            if (backFace) {
-                poseStack.translate(0, 0, 0.066);
-            } else {
-                poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180));
-                poseStack.translate(0, 0, 0.066);
-            }
+            poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180));
 
             PoseStack centerPose = new PoseStack();
             centerPose.last().pose().set(poseStack.last().pose());
@@ -338,16 +333,17 @@ public class ScreenBlockEntityRenderer implements BlockEntityRenderer<ScreenBloc
             try {
                 g.pose().mulPose(poseStack.last().pose());
 
-                boolean isTransparent = blockEntity.getBlockState().is(com.radiologistics.create.registry.ModBlocks.TRANSPARENT_SCREEN.get());
-                double zOffset = isTransparent ? -7.0 : 0.05;
+                double baseZ = 0.0;
 
                 java.util.List<JsonObject> sorted = sortGizmos(arr);
                 for (JsonObject obj : sorted) {
+                    int layer = obj.has("layer") && obj.get("layer").isJsonPrimitive() ? obj.get("layer").getAsInt() : 0;
+                    double currentZ = baseZ + (layer * 0.02);
                     String type = obj.has("type") ? obj.get("type").getAsString() : "2d";
                     if (type.equals("2d")) {
                         g.pose().pushPose();
                         try {
-                            g.pose().translate(0.0, 0.0, zOffset);
+                            g.pose().translate(0.0, 0.0, currentZ);
                             HelmetOverlayRenderer.render2D(g, font, obj, 0.0, CANVAS, 0.0, CANVAS, SCREEN_GUI_RENDER_TYPE);
                         } finally {
                             g.pose().popPose();
@@ -355,21 +351,23 @@ public class ScreenBlockEntityRenderer implements BlockEntityRenderer<ScreenBloc
                     } else if (type.equals("3d")) {
                         g.pose().pushPose();
                         try {
-                            g.pose().translate(0.0, 0.0, zOffset);
+                            g.pose().translate(0.0, 0.0, currentZ);
                             renderProjected3DGizmos(obj, g, font, blockEntity, facing, width, height, backFace, centerPose);
                         } finally {
                             g.pose().popPose();
                         }
                     } else if (type.equals("camera_feed")) {
+                        g.flush();
+                        buffer.endBatch();
                         poseStack.pushPose();
                         try {
-
-                            poseStack.translate(0, 0, -7.0f);
-                            String cacheKey = "radiologistics_screen_feed_" + blockEntity.getBlockPos().getX() + "_" + blockEntity.getBlockPos().getY() + "_" + blockEntity.getBlockPos().getZ() + "_" + (backFace ? "back" : "front");
+                            poseStack.translate(0, 0, (float) currentZ);
+                            String cacheKey = "radiologistics_screen_feed_" + blockEntity.getBlockPos().getX() + "_" + blockEntity.getBlockPos().getY() + "_" + blockEntity.getBlockPos().getZ();
                             com.radiologistics.create.gui.CameraFeedRenderer.render(obj, poseStack, buffer, cacheKey, packedLight, 0.0f, 100.0f, 0.0f, 100.0f);
                         } finally {
                             poseStack.popPose();
                         }
+                        buffer.endBatch();
                     }
                 }
 

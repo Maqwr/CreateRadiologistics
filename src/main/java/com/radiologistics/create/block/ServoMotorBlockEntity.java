@@ -10,11 +10,11 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public class ServoMotorBlockEntity extends com.simibubi.create.content.kinetics.transmission.SplitShaftBlockEntity implements IComputerLinkable {
     private BlockPos computerPos = null;
-    private float targetAngle = 0.0f;
-    private float currentAngle = 0.0f;
-    private float lastAngle = 0.0f;
-    private float ticksPerDegree = 1.0f;
+    private float rotationRatio = 0.0f;
     private float lastReportedModifier = 0.0f;
+    private double currentAngle = 0.0;
+    private double targetAngle = 0.0;
+    private boolean angleControlActive = false;
 
     public ServoMotorBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.SERVO_MOTOR.get(), pos, state);
@@ -30,30 +30,68 @@ public class ServoMotorBlockEntity extends com.simibubi.create.content.kinetics.
         this.computerPos = pos;
     }
 
-    private float getServoOutputSpeed() {
-        if (Math.abs(getSpeed()) < 0.001f || isOverStressed()) {
-            return 0.0f;
+    public float getRotationRatio() {
+        return rotationRatio;
+    }
+
+    public void setRotationRatio(float ratio) {
+        if (angleControlActive) {
+            return;
         }
-        float diff = targetAngle - currentAngle;
-        if (Math.abs(diff) > 0.01f) {
-            float degPerTick = Math.abs(getSpeed()) / (32.0f * Math.max(0.01f, ticksPerDegree));
-            float dir = Math.signum(diff);
-            return dir * degPerTick * 3.3333333f;
+        setRotationRatioInternal(ratio);
+    }
+
+    public void setRotationRatioInternal(float ratio) {
+        ratio = Math.max(-1.0f, Math.min(1.0f, ratio));
+        if (Math.abs(this.rotationRatio - ratio) > 0.0001f) {
+            this.rotationRatio = ratio;
+            setChanged();
+            if (level != null && !level.isClientSide()) {
+                detachKinetics();
+                com.simibubi.create.content.kinetics.RotationPropagator.handleAdded(level, worldPosition, this);
+                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+            }
         }
-        return 0.0f;
+    }
+
+    public void setTargetAngleFromComputer(double targetAngle) {
+        if (Double.isNaN(targetAngle) || Double.isInfinite(targetAngle)) {
+            return;
+        }
+        this.targetAngle = (targetAngle % 360.0 + 360.0) % 360.0;
+        this.angleControlActive = true;
+        setChanged();
+    }
+
+    public double getTargetAngleFromComputer() {
+        return (targetAngle % 360.0 + 360.0) % 360.0;
+    }
+
+    public double getActualCurrentAngle() {
+        return (currentAngle % 360.0 + 360.0) % 360.0;
+    }
+
+    public boolean isAngleControlActive() {
+        return angleControlActive;
+    }
+
+    public void setAngleControlActive(boolean active) {
+        if (this.angleControlActive != active) {
+            this.angleControlActive = active;
+            setChanged();
+        }
     }
 
     @Override
-    public float getRotationSpeedModifier(net.minecraft.core.Direction dir) {
+    public float getRotationSpeedModifier(net.minecraft.core.Direction face) {
+        if (hasSource() && face == getSourceFacing()) {
+            return 1.0f;
+        }
         BlockState state = getBlockState();
         if (!state.hasProperty(ServoMotorBlock.FACING)) return 1.0f;
         net.minecraft.core.Direction facing = state.getValue(ServoMotorBlock.FACING);
-        if (dir == facing) {
-            float inputSpeed = getSpeed();
-            if (Math.abs(inputSpeed) < 0.001f) {
-                return 0.0f;
-            }
-            return getServoOutputSpeed() / inputSpeed;
+        if (face == facing) {
+            return rotationRatio;
         }
         return 1.0f;
     }
@@ -62,20 +100,35 @@ public class ServoMotorBlockEntity extends com.simibubi.create.content.kinetics.
     public void tick() {
         super.tick();
 
-        lastAngle = currentAngle;
+        if (level != null && !level.isClientSide()) {
+            if (angleControlActive) {
+                double diff = (targetAngle - currentAngle) % 360.0;
+                diff = (diff + 540.0) % 360.0 - 180.0;
 
-        boolean hasPower = Math.abs(speed) > 0.001f && !isOverStressed();
-        if (hasPower) {
-            float diff = targetAngle - currentAngle;
-            if (Math.abs(diff) > 0.01f) {
-                float degPerTick = Math.abs(getSpeed()) / (32.0f * Math.max(0.01f, ticksPerDegree));
-                if (diff > 0) {
-                    currentAngle += Math.min(diff, degPerTick);
+                float inputSpeed = getSpeed();
+                if (Math.abs(inputSpeed) < 0.001f) {
+                    setRotationRatioInternal(0.0f);
+                } else if (Math.abs(diff) <= 0.001) {
+                    setRotationRatioInternal(0.0f);
+                    currentAngle = targetAngle;
                 } else {
-                    currentAngle += Math.max(diff, -degPerTick);
+                    double degPerTickAtFull = inputSpeed * 0.3;
+                    double neededRatio = diff / degPerTickAtFull;
+                    float clampedRatio = (float) Math.max(-1.0, Math.min(1.0, neededRatio));
+                    setRotationRatioInternal(clampedRatio);
+
+                    double step = inputSpeed * clampedRatio * 0.3;
+                    currentAngle = (currentAngle + step) % 360.0;
+                    if (currentAngle < 0) currentAngle += 360.0;
+
+                    if (Math.abs(diff) <= Math.abs(degPerTickAtFull)) {
+                        currentAngle = targetAngle;
+                    }
                 }
             } else {
-                currentAngle = targetAngle;
+                float outputSpeed = getSpeed() * rotationRatio;
+                currentAngle = (currentAngle + outputSpeed * 0.3) % 360.0;
+                if (currentAngle < 0) currentAngle += 360.0;
             }
         }
 
@@ -88,46 +141,8 @@ public class ServoMotorBlockEntity extends com.simibubi.create.content.kinetics.
         if (Math.abs(currentModifier - lastReportedModifier) > 0.001f) {
             lastReportedModifier = currentModifier;
             if (level != null && !level.isClientSide()) {
-                com.simibubi.create.content.kinetics.RotationPropagator.handleRemoved(level, worldPosition, this);
+                detachKinetics();
                 com.simibubi.create.content.kinetics.RotationPropagator.handleAdded(level, worldPosition, this);
-            }
-        }
-    }
-
-    public float getTargetAngle() {
-        return targetAngle;
-    }
-
-    public void setTargetAngle(float angle) {
-        angle = Math.max(-180.0f, Math.min(180.0f, angle));
-        if (this.targetAngle != angle) {
-            this.targetAngle = angle;
-            setChanged();
-            if (level != null && !level.isClientSide()) {
-                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
-            }
-        }
-    }
-
-    public float getCurrentAngle() {
-        return currentAngle;
-    }
-
-    public float getLastAngle() {
-        return lastAngle;
-    }
-
-    public float getTicksPerDegree() {
-        return ticksPerDegree;
-    }
-
-    public void setTicksPerDegree(float ticksPerDegree) {
-        ticksPerDegree = Math.max(0.01f, ticksPerDegree);
-        if (this.ticksPerDegree != ticksPerDegree) {
-            this.ticksPerDegree = ticksPerDegree;
-            setChanged();
-            if (level != null && !level.isClientSide()) {
-                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
             }
         }
     }
@@ -139,9 +154,10 @@ public class ServoMotorBlockEntity extends com.simibubi.create.content.kinetics.
     @Override
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);
-        tag.putFloat("targetAngle", targetAngle);
-        tag.putFloat("currentAngle", currentAngle);
-        tag.putFloat("ticksPerDegree", ticksPerDegree);
+        tag.putFloat("rotationRatio", rotationRatio);
+        tag.putDouble("currentAngle", currentAngle);
+        tag.putDouble("targetAngle", targetAngle);
+        tag.putBoolean("angleControlActive", angleControlActive);
 
         if (computerPos != null) {
             CompoundTag offsetTag = new CompoundTag();
@@ -155,14 +171,15 @@ public class ServoMotorBlockEntity extends com.simibubi.create.content.kinetics.
     @Override
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
-        targetAngle = tag.getFloat("targetAngle");
-        currentAngle = tag.getFloat("currentAngle");
-        lastAngle = currentAngle;
-        if (tag.contains("ticksPerDegree")) {
-            ticksPerDegree = tag.getFloat("ticksPerDegree");
+        if (tag.contains("rotationRatio")) {
+            rotationRatio = tag.getFloat("rotationRatio");
         } else {
-            ticksPerDegree = 1.0f;
+            rotationRatio = 0.0f;
         }
+
+        currentAngle = tag.contains("currentAngle") ? tag.getDouble("currentAngle") : 0.0;
+        targetAngle = tag.contains("targetAngle") ? tag.getDouble("targetAngle") : 0.0;
+        angleControlActive = tag.getBoolean("angleControlActive");
 
         if (tag.contains("computerPosRelative")) {
             CompoundTag offsetTag = tag.getCompound("computerPosRelative");

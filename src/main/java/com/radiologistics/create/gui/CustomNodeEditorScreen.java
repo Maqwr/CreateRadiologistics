@@ -18,6 +18,7 @@ public class CustomNodeEditorScreen extends Screen {
     private EditBox outputsBox;
     private MultiLineEditBox codeBox;
     private boolean isUa = false;
+    private boolean isRu = false;
 
     public CustomNodeEditorScreen(NodeEditorScreen parentScreen, CustomNode node) {
         super(Component.literal("Custom Node Editor"));
@@ -27,8 +28,9 @@ public class CustomNodeEditorScreen extends Screen {
 
     @Override
     protected void init() {
-        String lang = Minecraft.getInstance().getLanguageManager().getSelected();
-        isUa = lang.toLowerCase().contains("uk_") || lang.toLowerCase().contains("ukr");
+        String lang = Minecraft.getInstance().getLanguageManager().getSelected().toLowerCase();
+        isUa = lang.contains("uk") || lang.contains("ua");
+        isRu = lang.contains("ru");
 
         int w = 320;
         int h = 240;
@@ -84,21 +86,23 @@ public class CustomNodeEditorScreen extends Screen {
         drawRivet(g, x + 5, y + 19);
         drawRivet(g, x + w - 7, y + 19);
 
-        String title = isUa ? "РЕДАКТОР КАСТОМНОЇ НОДИ (JAVA)" : "CUSTOM NODE EDITOR (JAVA)";
+        String title = isUa ? "РЕДАКТОР КАСТОМНОЇ НОДИ (JAVA)" : (isRu ? "РЕДАКТОР КАСТОМНОЙ НОДЫ (JAVA)" : "CUSTOM NODE EDITOR (JAVA)");
         int tw = this.font.width(title);
         g.drawString(this.font, title, x + (w - tw) / 2, y + 7, 0xFFFFEAA0);
 
-        String inputsLabel = isUa ? "Входи (через кому):" : "Inputs (comma-separated):";
+        String inputsLabel = isUa ? "Входи (через кому):" : (isRu ? "Входы (через запятую):" : "Inputs (comma-separated):");
         g.drawString(this.font, inputsLabel, x + 10, y + 28, 0xFFACAFB0);
 
-        String outputsLabel = isUa ? "Виходи (через кому):" : "Outputs (comma-separated):";
+        String outputsLabel = isUa ? "Виходи (через кому):" : (isRu ? "Выходы (через запятую):" : "Outputs (comma-separated):");
         g.drawString(this.font, outputsLabel, x + 10, y + 58, 0xFFACAFB0);
 
-        String codeLabel = isUa ? "Код джава для обчислення:" : "Java code for computation:";
+        String codeLabel = isUa ? "Код джава для обчислення:" : (isRu ? "Код Java для вычислений:" : "Java code for computation:");
         g.drawString(this.font, codeLabel, x + 10, y + 88, 0xFFACAFB0);
 
-        drawCreateButton(g, isUa ? "Зберегти" : "Save", x + 190, y + 215, 54, 18, mx, my, true);
-        drawCreateButton(g, isUa ? "Скасувати" : "Cancel", x + 250, y + 215, 54, 18, mx, my, false);
+        String saveLabel = isUa ? "Зберегти" : (isRu ? "Сохранить" : "Save");
+        String cancelLabel = isUa ? "Скасувати" : (isRu ? "Отмена" : "Cancel");
+        drawCreateButton(g, saveLabel, x + 190, y + 215, 54, 18, mx, my, true);
+        drawCreateButton(g, cancelLabel, x + 250, y + 215, 54, 18, mx, my, false);
 
         super.render(g, mx, my, pt);
     }

@@ -56,4 +56,12 @@ public class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.radiologistics.create.block.SmartOpticalSensorBlockEntity>> SMART_OPTICAL_SENSOR =
         BLOCK_ENTITY_TYPES.register("smart_optical_sensor",
             () -> BlockEntityType.Builder.of(com.radiologistics.create.block.SmartOpticalSensorBlockEntity::new, ModBlocks.SMART_OPTICAL_SENSOR.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> SERVO_BEARING =
+        BLOCK_ENTITY_TYPES.register("servo_bearing",
+            com.radiologistics.create.compat.SimulatedCompat::createServoBearingBEType);
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<?>> SERVO_BEARING_PLATE =
+        BLOCK_ENTITY_TYPES.register("servo_bearing_plate",
+            com.radiologistics.create.compat.SimulatedCompat::createServoBearingPlateBEType);
 }

@@ -54,5 +54,20 @@
 
   "radiologistics.node_ponder.cannon_rot.title": "Kanonendrehung",
   "radiologistics.node_ponder.cannon_rot.desc": "Fragt die aktuellen Pitch- und Yaw-Winkel der verbundenen Kanonenhalterung ab. Erfordert ein verkabeltes Kanonenhalterungs-Modul.",
-  "radiologistics.node_ponder.cannon_rot.compat": "Number Viewer, Subtract, Atan2"
+  "radiologistics.node_ponder.cannon_rot.compat": "Number Viewer, Subtract, Atan2",
+  "radiologistics.gui.sensor.range": "Sensorreichweite",
+  "gui.radiologistics.transmitter.title": "Funksender-Einstellungen",
+  "gui.radiologistics.transmitter.channel": "Kanal (0-255):",
+  "gui.radiologistics.transmitter.message": "Nachricht:",
+  "gui.radiologistics.jammer_limit": "Es kann nur ein Jammer platziert werden!",
+  "radiologistics.gui.ponder_prefix": "📖 Handbuch: ",
+  "radiologistics.gui.enter_name": "Namen eingeben:",
+  "radiologistics.gui.enter_name_export": "Namen eingeben & Exportieren klicken",
+  "radiologistics.gui.select_scheme_import": "Schema auswählen & Importieren klicken",
+  "radiologistics.gui.no_schemes": "Keine Schemata gefunden",
+  "radiologistics.gui.name_empty": "Name darf nicht leer sein",
+  "radiologistics.gui.invalid_name": "Ungültiger Name",
+  "radiologistics.gui.file_not_found": "Datei nicht gefunden",
+  "radiologistics.gui.export_failed": "Export fehlgeschlagen: ",
+  "radiologistics.gui.import_failed": "Import fehlgeschlagen: "
 }

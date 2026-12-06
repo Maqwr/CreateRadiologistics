@@ -19,7 +19,7 @@ public class Gizmos2DNode extends AlgoNode {
     public String getType() { return "gizmos_2d"; }
 
     @Override
-    public List<String> getInputPorts() { return List.of("shape", "x", "y", "w", "h", "color", "text", "layer"); }
+    public List<String> getInputPorts() { return List.of("shape", "x", "y", "w", "h", "color", "text", "rot", "ox", "oy", "layer"); }
 
     @Override
     public List<String> getOutputPorts() { return List.of("gizmos"); }
@@ -51,6 +51,15 @@ public class Gizmos2DNode extends AlgoNode {
         String color = inputValues.get("color") != null ? String.valueOf(inputValues.get("color")) : "";
         String text = inputValues.get("text") != null ? String.valueOf(inputValues.get("text")) : "";
 
+        Object rotVal = inputValues.get("rot") != null ? inputValues.get("rot") : inputValues.get("rotation");
+        double rot = toDouble(rotVal);
+
+        Object oxVal = inputValues.get("ox") != null ? inputValues.get("ox") : inputValues.get("offset_x");
+        double ox = toDouble(oxVal);
+
+        Object oyVal = inputValues.get("oy") != null ? inputValues.get("oy") : inputValues.get("offset_y");
+        double oy = toDouble(oyVal);
+
         Object layerVal = inputValues.get("layer");
         int layer = 0;
         if (layerVal != null && !layerVal.equals("")) {
@@ -68,6 +77,9 @@ public class Gizmos2DNode extends AlgoNode {
         obj.addProperty("h", h);
         obj.addProperty("color", color);
         obj.addProperty("text", text);
+        obj.addProperty("rot", rot);
+        obj.addProperty("ox", ox);
+        obj.addProperty("oy", oy);
         obj.addProperty("outline", outline);
         obj.addProperty("layer", layer);
 

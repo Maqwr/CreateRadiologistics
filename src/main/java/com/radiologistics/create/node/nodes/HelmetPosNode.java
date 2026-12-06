@@ -6,6 +6,7 @@ import com.radiologistics.create.item.PilotHelmetItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import java.util.*;
 
 public class HelmetPosNode extends AlgoNode {
@@ -45,20 +46,16 @@ public class HelmetPosNode extends AlgoNode {
     private Player getLinkedWearer(net.minecraft.world.level.Level level, BlockPos computerPos) {
         if (level == null || computerPos == null) return null;
         if (level.isClientSide()) {
-            Player lp = net.minecraft.client.Minecraft.getInstance().player;
-            if (lp != null) {
-                net.minecraft.world.item.ItemStack head = lp.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
-                if (head.getItem() instanceof PilotHelmetItem && isLinked(head, computerPos)) {
-                    return lp;
-                }
+            Player lp = com.radiologistics.create.item.ClientHelper.getLocalPlayer();
+            if (lp != null && isPlayerLinked(lp, computerPos)) {
+                return lp;
             }
             return null;
         }
         net.minecraft.server.MinecraftServer server = level.getServer();
         if (server != null) {
             for (net.minecraft.server.level.ServerPlayer p : server.getPlayerList().getPlayers()) {
-                net.minecraft.world.item.ItemStack head = p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
-                if (head.getItem() instanceof PilotHelmetItem && isLinked(head, computerPos)) {
+                if (isPlayerLinked(p, computerPos)) {
                     return p;
                 }
             }
@@ -66,7 +63,14 @@ public class HelmetPosNode extends AlgoNode {
         return null;
     }
 
+    private boolean isPlayerLinked(Player p, BlockPos computerPos) {
+        if (p == null || computerPos == null) return false;
+        ItemStack head = p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD);
+        return isLinked(head, computerPos);
+    }
+
     private boolean isLinked(net.minecraft.world.item.ItemStack head, BlockPos computerPos) {
+        if (head == null || head.isEmpty() || !(head.getItem() instanceof PilotHelmetItem)) return false;
         net.minecraft.world.item.component.CustomData customData = head.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
         if (customData != null) {
             CompoundTag tag = customData.copyTag();

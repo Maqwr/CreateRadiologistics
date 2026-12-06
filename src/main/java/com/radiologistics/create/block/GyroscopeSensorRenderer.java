@@ -24,21 +24,15 @@ public class GyroscopeSensorRenderer implements BlockEntityRenderer<GyroscopeSen
 
         poseStack.translate(8f / 16f, 6f / 16f, 8f / 16f);
 
+        double[] q = be.getWorldQuaternion(be.getLevel());
+        poseStack.mulPose(new org.joml.Quaternionf((float) q[0], (float) q[1], (float) q[2], (float) q[3]).conjugate());
+
         BlockState state = be.getBlockState();
         if (state.hasProperty(GyroscopeSensorBlock.FACING)) {
             Direction facing = state.getValue(GyroscopeSensorBlock.FACING);
             float yRot = -facing.toYRot();
             poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(yRot));
         }
-
-        float[] rot = be.getContraptionRotation();
-        float pitchX = rot[0];
-        float pitchZ = rot[1];
-        float yaw = rot[2];
-
-        poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-yaw));
-        poseStack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(pitchX));
-        poseStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(pitchZ));
 
         poseStack.translate(-8f / 16f, -6f / 16f, -8f / 16f);
 

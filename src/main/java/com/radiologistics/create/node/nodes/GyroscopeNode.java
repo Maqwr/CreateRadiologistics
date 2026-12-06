@@ -1,8 +1,10 @@
 package com.radiologistics.create.node.nodes;
 
 import com.radiologistics.create.node.AlgoNode;
+import com.radiologistics.create.node.AngleMath;
 import com.radiologistics.create.node.EvaluationContext;
 import com.radiologistics.create.block.GyroscopeSensorBlockEntity;
+import com.radiologistics.create.block.MainComputerBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.nbt.CompoundTag;
@@ -31,7 +33,7 @@ public class GyroscopeNode extends AlgoNode {
 
     @Override
     public List<String> getOutputPorts() {
-        return List.of("yaw", "pitch_x", "pitch_z");
+        return List.of("Pitch", "Roll", "Yaw");
     }
 
     @Override
@@ -52,18 +54,35 @@ public class GyroscopeNode extends AlgoNode {
 
     @Override
     public Object evaluate(String outputPort, Map<String, Object> inputValues, EvaluationContext context) {
-        if (context.getComputer() != null) {
-            BlockPos pos = context.getComputer().getModulePos("gyroscope_" + gyroIndex);
+        if (context != null && context.getComputer() != null && outputPort != null) {
+            BlockPos pos = context.getComputer().getGyroscopePos(gyroIndex);
+            if (pos == null) {
+                pos = context.getComputer().getModulePos("gyroscope_" + gyroIndex);
+                if (pos == null && gyroIndex == 0) {
+                    pos = context.getComputer().getModulePos("gyroscope");
+                }
+            }
             if (pos != null && context.getLevel() != null) {
-                BlockEntity be = com.radiologistics.create.block.MainComputerBlockEntity.resolveBlockEntity(context.getLevel(), pos);
+                BlockEntity be = MainComputerBlockEntity.resolveBlockEntity(context.getLevel(), pos);
                 if (be instanceof GyroscopeSensorBlockEntity gyro) {
-                    float[] rot = gyro.getContraptionRotation(context.getLevel());
-                    if (outputPort.equals("yaw")) return String.valueOf(rot[2]);
-                    if (outputPort.equals("pitch_x")) return String.valueOf(rot[0]);
-                    if (outputPort.equals("pitch_z")) return String.valueOf(rot[1]);
+                    double[] rot = gyro.getOrientation(context.getLevel());
+                    String port = canonicalizePort(outputPort);
+                    if (port.equals("Pitch")) return AngleMath.number(rot[0]);
+                    if (port.equals("Roll")) return AngleMath.number(rot[1]);
+                    if (port.equals("Yaw")) return AngleMath.number(rot[2]);
                 }
             }
         }
-        return "0";
+        return 0L;
+    }
+
+    public static String canonicalizePort(String port) {
+        if (port == null) return null;
+        return switch (port.toLowerCase(Locale.ROOT)) {
+            case "pitch", "pitch_x" -> "Pitch";
+            case "roll", "pitch_z" -> "Roll";
+            case "yaw" -> "Yaw";
+            default -> port;
+        };
     }
 }

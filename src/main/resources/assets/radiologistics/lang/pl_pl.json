@@ -54,5 +54,20 @@
 
   "radiologistics.node_ponder.cannon_rot.title": "Obrót armaty",
   "radiologistics.node_ponder.cannon_rot.desc": "Odczytuje aktualne kąty podniesienia (Pitch) i obrotu (Yaw) podłączonej lawety armatniej. Wymaga podłączonej lawety armatniej.",
-  "radiologistics.node_ponder.cannon_rot.compat": "Number Viewer, Subtract, Atan2"
+  "radiologistics.node_ponder.cannon_rot.compat": "Number Viewer, Subtract, Atan2",
+  "radiologistics.gui.sensor.range": "Zasięg czujnika",
+  "gui.radiologistics.transmitter.title": "Ustawienia nadajnika radiowego",
+  "gui.radiologistics.transmitter.channel": "Kanał (0-255):",
+  "gui.radiologistics.transmitter.message": "Wiadomość:",
+  "gui.radiologistics.jammer_limit": "Można umieścić tylko jeden Jammer!",
+  "radiologistics.gui.ponder_prefix": "📖 Podręcznik: ",
+  "radiologistics.gui.enter_name": "Wpisz nazwę:",
+  "radiologistics.gui.enter_name_export": "Wpisz nazwę i kliknij Eksportuj",
+  "radiologistics.gui.select_scheme_import": "Wybierz schemat i kliknij Importuj",
+  "radiologistics.gui.no_schemes": "Nie znaleziono schematów",
+  "radiologistics.gui.name_empty": "Nazwa nie może być pusta",
+  "radiologistics.gui.invalid_name": "Nieprawidłowa nazwa",
+  "radiologistics.gui.file_not_found": "Plik nie został znaleziony",
+  "radiologistics.gui.export_failed": "Błąd eksportu: ",
+  "radiologistics.gui.import_failed": "Błąd importu: "
 }

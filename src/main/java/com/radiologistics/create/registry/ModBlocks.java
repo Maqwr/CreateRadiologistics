@@ -81,4 +81,10 @@ public class ModBlocks {
             .strength(3.0f)
             .requiresCorrectToolForDrops()
             .noOcclusion()));
+
+    public static final DeferredBlock<Block> SERVO_BEARING = BLOCKS.register("servo_bearing",
+        com.radiologistics.create.compat.SimulatedCompat::createServoBearingBlock);
+
+    public static final DeferredBlock<Block> SERVO_BEARING_PLATE = BLOCKS.register("servo_bearing_plate",
+        com.radiologistics.create.compat.SimulatedCompat::createServoBearingPlateBlock);
 }

@@ -1,0 +1,30 @@
+﻿{
+  "variants": {
+    "facing=down": {
+      "model": "radiologistics:block/servo_bearing/bearing_plate",
+      "x": 180
+    },
+    "facing=east": {
+      "model": "radiologistics:block/servo_bearing/bearing_plate",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north": {
+      "model": "radiologistics:block/servo_bearing/bearing_plate",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "radiologistics:block/servo_bearing/bearing_plate",
+      "x": 90,
+      "y": 180
+    },
+    "facing=up": {
+      "model": "radiologistics:block/servo_bearing/bearing_plate"
+    },
+    "facing=west": {
+      "model": "radiologistics:block/servo_bearing/bearing_plate",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

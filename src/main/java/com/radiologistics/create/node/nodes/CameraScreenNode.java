@@ -27,7 +27,7 @@ public class CameraScreenNode extends AlgoNode {
     public String getType() { return "camera_screen"; }
 
     @Override
-    public List<String> getInputPorts() { return List.of("gizmos_3d", "zoom", "pitch", "yaw"); }
+    public List<String> getInputPorts() { return List.of("cam", "gizmos_3d", "zoom", "pitch", "yaw"); }
 
     @Override
     public List<String> getOutputPorts() { return Collections.emptyList(); }
@@ -64,6 +64,52 @@ public class CameraScreenNode extends AlgoNode {
         MainComputerBlockEntity computer = context.getComputer();
         net.minecraft.world.item.ItemStack cassette = computer.getCassette();
 
+        Object camVal = inputValues.get("cam") != null ? inputValues.get("cam") : inputValues.get("camera");
+        int camIndex = (camVal != null && !camVal.equals("")) ? (int) toDouble(camVal) : 0;
+
+        java.util.UUID broadcastUUID = null;
+        Object broadcastSource = null;
+
+        BlockPos camPos = computer.getModulePos("camera_" + camIndex);
+        if (camPos == null && camIndex == 0) {
+            camPos = computer.getModulePos("camera");
+        }
+        if (camPos == null) {
+            List<BlockPos> cameras = computer.getCameras();
+            if (!cameras.isEmpty()) {
+                if (camIndex >= 0 && camIndex < cameras.size()) {
+                    camPos = cameras.get(camIndex);
+                } else {
+                    camPos = cameras.get(0);
+                }
+            }
+        }
+
+        if (camPos != null && context.getLevel().isLoaded(camPos)) {
+            BlockEntity camBe = context.getLevel().getBlockEntity(camPos);
+            if (camBe != null && camBe.getClass().getName().equals("net.mehvahdjukaar.vista.common.view_finder.ViewFinderBlockEntity")) {
+                broadcastSource = camBe;
+                try {
+                    broadcastUUID = (java.util.UUID) camBe.getClass().getMethod("getBroadcastUUID").invoke(camBe);
+                } catch (Throwable t) {
+                    try {
+                        java.lang.reflect.Field uuidField = camBe.getClass().getDeclaredField("myUUID");
+                        uuidField.setAccessible(true);
+                        broadcastUUID = (java.util.UUID) uuidField.get(camBe);
+                    } catch (Throwable ignored) {}
+                }
+            }
+        }
+
+        if (broadcastUUID == null && !cassette.isEmpty()) {
+            try {
+                Class<?> vistaModClass = Class.forName("net.mehvahdjukaar.vista.VistaMod");
+                java.util.function.Supplier<?> linkedFeedComponentSupplier = (java.util.function.Supplier<?>) vistaModClass.getField("LINKED_FEED_COMPONENT").get(null);
+                net.minecraft.core.component.DataComponentType<?> componentType = (net.minecraft.core.component.DataComponentType<?>) linkedFeedComponentSupplier.get();
+                broadcastUUID = (java.util.UUID) cassette.get(componentType);
+            } catch (Throwable ignored) {}
+        }
+
         Object zoomVal = inputValues.get("zoom");
         Object pitchVal = inputValues.get("pitch");
         Object yawVal = inputValues.get("yaw");
@@ -88,28 +134,33 @@ public class CameraScreenNode extends AlgoNode {
         cameraObj.addProperty("cz", computerPos.getZ());
         cameraObj.addProperty("res", 256);
         cameraObj.addProperty("layer", 0);
+        if (broadcastUUID != null) {
+            cameraObj.addProperty("uuid", broadcastUUID.toString());
+        }
+        if (camPos != null) {
+            cameraObj.addProperty("cam_x", camPos.getX());
+            cameraObj.addProperty("cam_y", camPos.getY());
+            cameraObj.addProperty("cam_z", camPos.getZ());
+        }
 
         Object gizmosInput = inputValues.get("gizmos_3d");
         String gizmosJson = (gizmosInput != null) ? String.valueOf(gizmosInput) : "[]";
         cameraObj.addProperty("gizmos", gizmosJson);
 
         boolean changed = false;
-        if (!context.getLevel().isClientSide() && !cassette.isEmpty()) {
+        if (!context.getLevel().isClientSide() && (broadcastSource != null || broadcastUUID != null)) {
             try {
-                java.util.UUID broadcastUUID = null;
-                Class<?> vistaModClass = Class.forName("net.mehvahdjukaar.vista.VistaMod");
-                java.util.function.Supplier<?> linkedFeedComponentSupplier = (java.util.function.Supplier<?>) vistaModClass.getField("LINKED_FEED_COMPONENT").get(null);
-                net.minecraft.core.component.DataComponentType<?> componentType = (net.minecraft.core.component.DataComponentType<?>) linkedFeedComponentSupplier.get();
-                broadcastUUID = (java.util.UUID) cassette.get(componentType);
-
-                if (broadcastUUID != null) {
+                if (broadcastSource == null && broadcastUUID != null) {
                     Class<?> broadcastManagerClass = Class.forName("net.mehvahdjukaar.vista.common.broadcast.BroadcastManager");
                     java.lang.reflect.Method getInstanceMethod = broadcastManagerClass.getMethod("getInstance", net.minecraft.world.level.Level.class);
                     Object broadcastManager = getInstanceMethod.invoke(null, context.getLevel());
                     if (broadcastManager != null) {
                         java.lang.reflect.Method getBroadcastMethod = broadcastManagerClass.getMethod("getBroadcast", java.util.UUID.class, boolean.class);
-                        Object broadcastSource = getBroadcastMethod.invoke(broadcastManager, broadcastUUID, false);
-                        if (broadcastSource != null && broadcastSource.getClass().getName().equals("net.mehvahdjukaar.vista.common.view_finder.ViewFinderBlockEntity")) {
+                        broadcastSource = getBroadcastMethod.invoke(broadcastManager, broadcastUUID, false);
+                    }
+                }
+
+                if (broadcastSource != null && broadcastSource.getClass().getName().equals("net.mehvahdjukaar.vista.common.view_finder.ViewFinderBlockEntity")) {
 
                             if (hasZoom) {
                                 java.lang.reflect.Method setZoomMethod = broadcastSource.getClass().getMethod("setZoomLevel", int.class);
@@ -133,8 +184,7 @@ public class CameraScreenNode extends AlgoNode {
                                 float finalPitch = 0.0f;
                                 float finalYaw = 0.0f;
                                 try {
-                                    java.lang.reflect.Method getOrientMethod = broadcastSource.getClass().getMethod("getLocalOrientation");
-                                    org.joml.Quaternionf currentQ = (org.joml.Quaternionf) getOrientMethod.invoke(broadcastSource);
+                                    org.joml.Quaternionf currentQ = (org.joml.Quaternionf) com.radiologistics.create.compat.ReflectionCompat.invokePartialTickGetter(broadcastSource, "getLocalOrientation", 1.0f);
                                     if (currentQ != null) {
                                         org.joml.Vector3f angles = currentQ.getEulerAnglesYXZ(new org.joml.Vector3f());
                                         finalYaw = (float) Math.toDegrees(angles.y);
@@ -160,14 +210,18 @@ public class CameraScreenNode extends AlgoNode {
                                 net.minecraft.world.level.block.state.BlockState state = be.getBlockState();
                                 context.getLevel().sendBlockUpdated(be.getBlockPos(), state, state, 3);
                             }
-                        }
-                    }
                 }
             } catch (Throwable ignored) {}
         }
 
         try {
-            if (!cassette.isEmpty()) {
+            if (broadcastUUID != null) {
+                net.minecraft.world.item.ItemStack synthCassette = com.radiologistics.create.compat.VistaIntegrationHelper.createSyntheticCassette(broadcastUUID);
+                if (!synthCassette.isEmpty()) {
+                    net.minecraft.nbt.CompoundTag tag = (net.minecraft.nbt.CompoundTag) synthCassette.save(context.getLevel().registryAccess());
+                    cameraObj.addProperty("cassette_nbt", tag.toString());
+                }
+            } else if (!cassette.isEmpty()) {
                 net.minecraft.nbt.CompoundTag tag = (net.minecraft.nbt.CompoundTag) cassette.save(context.getLevel().registryAccess());
                 cameraObj.addProperty("cassette_nbt", tag.toString());
             }

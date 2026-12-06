@@ -5,6 +5,7 @@ import com.radiologistics.create.radio.RadioNetworkManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -50,6 +51,12 @@ public class RadioTransmitterBlockEntity extends BlockEntity {
         }
         wasPowered = isPowered;
         setChanged();
+    }
+
+    public void serverTick(Level level, BlockPos pos, BlockState state) {
+        if (wasPowered) {
+            transmit(message);
+        }
     }
 
     public int getAttachedAntennaHeight() {

@@ -1,6 +1,7 @@
 package com.radiologistics.create.node.nodes;
 
 import com.radiologistics.create.node.AlgoNode;
+import com.radiologistics.create.node.AngleMath;
 import com.radiologistics.create.node.EvaluationContext;
 import net.minecraft.nbt.CompoundTag;
 
@@ -26,19 +27,9 @@ public class CosNode extends AlgoNode {
     @Override
     public void loadProperties(CompoundTag tag) {}
 
-    private double toDouble(Object v) {
-        if (v == null) return 0;
-        if (v instanceof Number n) return n.doubleValue();
-        try { return Double.parseDouble(String.valueOf(v).trim()); } catch (NumberFormatException e) { return 0; }
-    }
-
     @Override
     public Object evaluate(String outputPort, Map<String, Object> inputValues, EvaluationContext context) {
-        double val = toDouble(inputValues.get("number"));
-        double result = Math.cos(Math.toRadians(val));
-        if (result == Math.floor(result) && !Double.isInfinite(result)) {
-            return (long) result;
-        }
-        return result;
+        Object raw = inputValues != null ? inputValues.get("number") : null;
+        return AngleMath.numberFine(AngleMath.cosDeg(AngleMath.toDouble(raw)));
     }
 }

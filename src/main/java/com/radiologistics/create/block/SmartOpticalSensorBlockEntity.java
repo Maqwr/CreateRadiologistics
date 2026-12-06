@@ -17,10 +17,15 @@ import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueBoxTransform;
+import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsBoard;
+import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsFormatter;
+import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsBehaviour.ValueSettings;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.network.chat.Component;
 
 public class SmartOpticalSensorBlockEntity extends SmartBlockEntity {
     private String lookedAtName = "";
-    private float targetDistance = 150.0f;
+    private float targetDistance = 500.0f;
     protected ScrollValueBehaviour range;
 
     private final net.neoforged.neoforge.items.ItemStackHandler itemHandler = new net.neoforged.neoforge.items.ItemStackHandler(1) {
@@ -49,12 +54,57 @@ public class SmartOpticalSensorBlockEntity extends SmartBlockEntity {
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         range = new ScrollValueBehaviour(
-            net.minecraft.network.chat.Component.literal("Range"),
+            Component.translatable("radiologistics.gui.sensor.range"),
             this,
             new RangeValueBoxTransform()
-        );
-        range.between(1, 150);
-        range.setValue(150);
+        ) {
+            @Override
+            public ValueSettingsBoard createBoard(Player player, BlockHitResult hitResult) {
+                return new ValueSettingsBoard(
+                    Component.translatable("radiologistics.gui.sensor.range"),
+                    100,
+                    10,
+                    List.of(
+                        Component.literal("1 - 100"),
+                        Component.literal("100 - 200"),
+                        Component.literal("200 - 300"),
+                        Component.literal("300 - 400"),
+                        Component.literal("400 - 500")
+                    ),
+                    new ValueSettingsFormatter(vs -> {
+                        int actualVal = vs.row() * 100 + vs.value();
+                        if (actualVal < 1) actualVal = 1;
+                        if (actualVal > 500) actualVal = 500;
+                        return Component.literal(String.valueOf(actualVal));
+                    })
+                );
+            }
+
+            @Override
+            public void setValueSettings(Player player, ValueSettings valueSetting, boolean ctrlDown) {
+                int actualVal = valueSetting.row() * 100 + valueSetting.value();
+                if (actualVal < 1) actualVal = 1;
+                if (actualVal > 500) actualVal = 500;
+                if (actualVal == getValue())
+                    return;
+                setValue(actualVal);
+                playFeedbackSound(this);
+            }
+
+            @Override
+            public ValueSettings getValueSettings() {
+                int v = getValue();
+                int row = (v <= 100) ? 0 : ((v - 1) / 100);
+                if (row < 0) row = 0;
+                if (row > 4) row = 4;
+                int col = (row == 0) ? v : (v - row * 100);
+                if (col < 0) col = 0;
+                if (col > 100) col = 100;
+                return new ValueSettings(row, col);
+            }
+        };
+        range.between(1, 500);
+        range.setValue(500);
         behaviours.add(range);
     }
 
@@ -107,6 +157,42 @@ public class SmartOpticalSensorBlockEntity extends SmartBlockEntity {
         this.targetDistance = targetDistance;
     }
 
+    public static double loadedRayLength(net.minecraft.world.level.LevelReader level, Vec3 start, Vec3 end) {
+        double length = start.distanceTo(end);
+        if (level == null || !(length > 1e-9)) return 0.0;
+        double dx = end.x - start.x;
+        double dz = end.z - start.z;
+        int cx = net.minecraft.util.Mth.floor(start.x) >> 4;
+        int cz = net.minecraft.util.Mth.floor(start.z) >> 4;
+        int endCx = net.minecraft.util.Mth.floor(end.x) >> 4;
+        int endCz = net.minecraft.util.Mth.floor(end.z) >> 4;
+        if (!level.hasChunk(cx, cz)) return 0.0;
+        int stepX = dx > 0 ? 1 : (dx < 0 ? -1 : 0);
+        int stepZ = dz > 0 ? 1 : (dz < 0 ? -1 : 0);
+        double tDeltaX = stepX != 0 ? 16.0 / Math.abs(dx) : Double.POSITIVE_INFINITY;
+        double tDeltaZ = stepZ != 0 ? 16.0 / Math.abs(dz) : Double.POSITIVE_INFINITY;
+        double tMaxX = stepX != 0 ? ((stepX > 0 ? (cx + 1) * 16.0 : cx * 16.0) - start.x) / dx : Double.POSITIVE_INFINITY;
+        double tMaxZ = stepZ != 0 ? ((stepZ > 0 ? (cz + 1) * 16.0 : cz * 16.0) - start.z) / dz : Double.POSITIVE_INFINITY;
+        int guard = 0;
+        while ((cx != endCx || cz != endCz) && guard++ < 4096) {
+            double t;
+            if (tMaxX < tMaxZ) {
+                t = tMaxX;
+                cx += stepX;
+                tMaxX += tDeltaX;
+            } else {
+                t = tMaxZ;
+                cz += stepZ;
+                tMaxZ += tDeltaZ;
+            }
+            if (t >= 1.0) break;
+            if (!level.hasChunk(cx, cz)) {
+                return Math.max(0.0, t * length - 0.01);
+            }
+        }
+        return length;
+    }
+
     public void tickServer() {
         if (level == null || level.isClientSide()) return;
 
@@ -118,33 +204,19 @@ public class SmartOpticalSensorBlockEntity extends SmartBlockEntity {
         Vec3 start = new Vec3(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5);
         start = start.add(new Vec3(facing.getStepX(), facing.getStepY(), facing.getStepZ()).scale(0.51));
 
-        int maxRange = range != null ? range.getValue() : 150;
+        int maxRange = range != null ? range.getValue() : 500;
         Vec3 dirVec = new Vec3(facing.getStepX(), facing.getStepY(), facing.getStepZ());
-        Vec3 end = start.add(dirVec.scale(maxRange));
 
-        Level parentLevel = level;
-        if (com.radiologistics.create.block.MainComputerBlockEntity.isSableSubLevel(level)) {
-            try {
-                Class<?> subLevelClass = Class.forName("dev.ryanhcode.sable.sublevel.SubLevel");
-                java.lang.reflect.Method getLevelMethod = subLevelClass.getMethod("getLevel");
-                Level parent = (Level) getLevelMethod.invoke(level);
-                if (parent != null) {
-                    parentLevel = parent;
-                }
-            } catch (Throwable ignored) {}
+        Level parentLevel = com.radiologistics.create.compat.SableIntegrationHelper.getParentLevel(level);
+        Vec3[] worldRay = com.radiologistics.create.compat.SableIntegrationHelper.projectRayOutOfSubLevel(
+                level, worldPosition, start, dirVec, maxRange);
+        Vec3 startParent = worldRay[0];
+        Vec3 endParent = worldRay[1];
+        double fullLength = startParent.distanceTo(endParent);
+        double loadedLength = loadedRayLength(parentLevel, startParent, endParent);
+        if (loadedLength < fullLength && fullLength > 1e-9) {
+            endParent = startParent.add(endParent.subtract(startParent).scale(loadedLength / fullLength));
         }
-
-        Vec3 startParent = start;
-        Vec3 endParent = end;
-        try {
-            Class<?> companionClass = Class.forName("dev.ryanhcode.sable.companion.SableCompanion");
-            Object companion = companionClass.getField("INSTANCE").get(null);
-            java.lang.reflect.Method projectMethod = companionClass.getMethod("projectOutOfSubLevel", Level.class, Vec3.class);
-            Vec3 projectedStart = (Vec3) projectMethod.invoke(companion, level, start);
-            Vec3 projectedEnd = (Vec3) projectMethod.invoke(companion, level, end);
-            if (projectedStart != null) startParent = projectedStart;
-            if (projectedEnd != null) endParent = projectedEnd;
-        } catch (Throwable ignored) {}
 
         net.minecraft.world.level.ClipContext clipContext = new net.minecraft.world.level.ClipContext(
             startParent, endParent,
@@ -155,19 +227,20 @@ public class SmartOpticalSensorBlockEntity extends SmartBlockEntity {
         BlockHitResult blockHit = parentLevel.clip(clipContext);
         double blockDist = maxRange;
         if (blockHit != null && blockHit.getType() != HitResult.Type.MISS) {
-            Vec3 hitLoc = blockHit.getLocation();
-            Vec3 globalHitPos = null;
-            try {
-                Class<?> companionClass = Class.forName("dev.ryanhcode.sable.companion.SableCompanion");
-                Object companion = companionClass.getField("INSTANCE").get(null);
-                java.lang.reflect.Method projectMethod = companionClass.getMethod("projectOutOfSubLevel", Level.class, Vec3.class);
-                globalHitPos = (Vec3) projectMethod.invoke(companion, parentLevel, hitLoc);
-            } catch (Throwable ignored) {}
-            if (globalHitPos == null) {
-                globalHitPos = hitLoc;
+            BlockPos rawHitPos = blockHit.getBlockPos();
+            if (rawHitPos.equals(worldPosition) || com.radiologistics.create.compat.SableIntegrationHelper.isInSubLevel(parentLevel, rawHitPos)) {
+                blockHit = null;
+            } else {
+                Vec3 globalHitPos = com.radiologistics.create.compat.SableIntegrationHelper.projectOutOfSubLevel(
+                        parentLevel, blockHit.getLocation());
+                blockDist = startParent.distanceTo(globalHitPos);
             }
-            blockDist = startParent.distanceTo(globalHitPos);
         }
+
+        com.radiologistics.create.compat.SableIntegrationHelper.SubLevelRayHit subLevelHit =
+                com.radiologistics.create.compat.SableIntegrationHelper.clipSubLevels(
+                        parentLevel, startParent, endParent, worldPosition);
+        double subLevelDist = subLevelHit != null ? subLevelHit.distance() : maxRange;
 
         AABB searchBox = new AABB(startParent, endParent).inflate(1.0);
         List<net.minecraft.world.entity.Entity> entities = parentLevel.getEntities((net.minecraft.world.entity.Entity)null, searchBox);
@@ -179,17 +252,8 @@ public class SmartOpticalSensorBlockEntity extends SmartBlockEntity {
             AABB entityAABB = entity.getBoundingBox();
             Optional<Vec3> hit = entityAABB.clip(startParent, endParent);
             if (hit.isPresent()) {
-                Vec3 hitPos = hit.get();
-                Vec3 globalHit = null;
-                try {
-                    Class<?> companionClass = Class.forName("dev.ryanhcode.sable.companion.SableCompanion");
-                    Object companion = companionClass.getField("INSTANCE").get(null);
-                    java.lang.reflect.Method projectMethod = companionClass.getMethod("projectOutOfSubLevel", Level.class, Vec3.class);
-                    globalHit = (Vec3) projectMethod.invoke(companion, parentLevel, hitPos);
-                } catch (Throwable ignored) {}
-                if (globalHit == null) {
-                    globalHit = hitPos;
-                }
+                Vec3 globalHit = com.radiologistics.create.compat.SableIntegrationHelper.projectOutOfSubLevel(
+                        parentLevel, hit.get());
                 double dist = startParent.distanceTo(globalHit);
                 if (dist < closestEntityDist) {
                     closestEntityDist = dist;
@@ -201,9 +265,11 @@ public class SmartOpticalSensorBlockEntity extends SmartBlockEntity {
         boolean hitSomething = false;
         String newName = "";
         net.minecraft.world.item.ItemStack blockStack = net.minecraft.world.item.ItemStack.EMPTY;
+        double finalDist = maxRange;
 
-        if (closestEntity != null && closestEntityDist < blockDist) {
+        if (closestEntity != null && closestEntityDist <= subLevelDist && closestEntityDist < blockDist) {
             hitSomething = true;
+            finalDist = closestEntityDist;
             newName = closestEntity.getName().getString();
             BlockPos entityPos = closestEntity.blockPosition();
             newName = newName + ";" + entityPos.getX() + ";" + entityPos.getY() + ";" + entityPos.getZ();
@@ -214,12 +280,31 @@ public class SmartOpticalSensorBlockEntity extends SmartBlockEntity {
                 blockStack = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NAME_TAG);
                 blockStack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, closestEntity.getName());
             }
+        } else if (subLevelHit != null && subLevelDist <= blockDist) {
+            BlockState hitState = subLevelHit.state();
+            if (hitState != null && !hitState.isAir()) {
+                hitSomething = true;
+                finalDist = subLevelDist;
+                BlockPos localPos = subLevelHit.localPos();
+                BlockPos worldHitPos = subLevelHit.worldPos();
+                net.minecraft.world.item.ItemStack cloneStack = hitState.getBlock().getCloneItemStack(
+                        subLevelHit.subLevelLevel(), localPos, hitState);
+                if (cloneStack != null && !cloneStack.isEmpty()) {
+                    newName = cloneStack.getHoverName().getString();
+                    blockStack = cloneStack;
+                } else {
+                    newName = hitState.getBlock().getName().getString();
+                    blockStack = new net.minecraft.world.item.ItemStack(hitState.getBlock().asItem());
+                }
+                newName = newName + ";" + worldHitPos.getX() + ";" + worldHitPos.getY() + ";" + worldHitPos.getZ();
+            }
         } else if (blockHit != null && blockHit.getType() != HitResult.Type.MISS) {
             BlockPos hitPos = blockHit.getBlockPos();
             if (!hitPos.equals(worldPosition)) {
                 BlockState hitState = resolveBlockState(parentLevel, hitPos);
                 if (!hitState.isAir()) {
                     hitSomething = true;
+                    finalDist = blockDist;
 
                     Level correctLevel = resolveLevel(parentLevel, hitPos);
                     net.minecraft.world.item.ItemStack cloneStack = hitState.getBlock().getCloneItemStack(correctLevel, hitPos, hitState);
@@ -240,8 +325,7 @@ public class SmartOpticalSensorBlockEntity extends SmartBlockEntity {
             level.setBlock(worldPosition, state.setValue(SmartOpticalSensorBlock.POWERED, hitSomething), 3);
         }
 
-        double finalDist = hitSomething ? (closestEntity != null && closestEntityDist < blockDist ? closestEntityDist : blockDist) : maxRange;
-        float finalDistFloat = (float) (finalDist + 0.51);
+        float finalDistFloat = (float) (hitSomething ? finalDist + 0.51 : maxRange + 0.51);
         boolean distChanged = Math.abs(this.targetDistance - finalDistFloat) > 0.05f;
 
         boolean nameChanged = !this.lookedAtName.equals(newName);
@@ -273,7 +357,7 @@ public class SmartOpticalSensorBlockEntity extends SmartBlockEntity {
     public void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
         lookedAtName = tag.getString("lookedAtName");
-        targetDistance = tag.contains("targetDistance") ? tag.getFloat("targetDistance") : 150.0f;
+        targetDistance = tag.contains("targetDistance") ? tag.getFloat("targetDistance") : 500.0f;
     }
 
     private static BlockState resolveBlockState(Level level, BlockPos pos) {
