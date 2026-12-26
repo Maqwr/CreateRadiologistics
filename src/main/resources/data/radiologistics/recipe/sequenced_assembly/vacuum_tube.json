@@ -1,0 +1,65 @@
+{
+  "type": "create:sequenced_assembly",
+  "ingredient": {
+    "item": "create:electron_tube"
+  },
+  "loops": 1,
+  "results": [
+    {
+      "id": "radiologistics:vacuum_tube"
+    }
+  ],
+  "sequence": [
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "radiologistics:incomplete_vacuum_tube"
+        },
+        {
+          "tag": "c:nuggets/copper"
+        }
+      ],
+      "results": [
+        {
+          "id": "radiologistics:incomplete_vacuum_tube"
+        }
+      ]
+    },
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "radiologistics:incomplete_vacuum_tube"
+        },
+        {
+          "item": "create:transmitter"
+        }
+      ],
+      "results": [
+        {
+          "id": "radiologistics:incomplete_vacuum_tube"
+        }
+      ]
+    },
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "radiologistics:incomplete_vacuum_tube"
+        },
+        {
+          "tag": "c:glass_panes"
+        }
+      ],
+      "results": [
+        {
+          "id": "radiologistics:incomplete_vacuum_tube"
+        }
+      ]
+    }
+  ],
+  "transitional_item": {
+    "id": "radiologistics:incomplete_vacuum_tube"
+  }
+}

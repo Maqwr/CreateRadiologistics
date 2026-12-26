@@ -47,9 +47,11 @@ public class AntennaOutputNode extends AlgoNode {
             boolean shouldSend = true;
             if (evt instanceof Boolean b) {
                 shouldSend = b;
+            } else if (evt instanceof Number n) {
+                shouldSend = n.doubleValue() != 0.0;
             } else if (evt != null) {
                 String str = String.valueOf(evt).trim().toLowerCase();
-                shouldSend = str.equals("true") || str.equals("1");
+                shouldSend = str.equals("true") || str.equals("1") || str.equals("1.0");
             }
 
             if (!shouldSend) {

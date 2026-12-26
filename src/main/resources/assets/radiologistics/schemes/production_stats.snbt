@@ -1,0 +1,44 @@
+{links:[{fromNode:"pulse",fromPort:"value",toNode:"counter",toPort:"pulse"},{fromNode:"reset",fromPort:"value",toNode:"counter",toPort:"reset"},{fromNode:"get_was_on",fromPort:"value",toNode:"counter",toPort:"was_on"},{fromNode:"get_total",fromPort:"value",toNode:"counter",toPort:"total"},{fromNode:"get_window",fromPort:"value",toNode:"counter",toPort:"window"},{fromNode:"get_ticks",fromPort:"value",toNode:"counter",toPort:"ticks"},{fromNode:"get_record",fromPort:"value",toNode:"counter",toPort:"record"},{fromNode:"get_history",fromPort:"value",toNode:"counter",toPort:"history"},{fromNode:"period",fromPort:"value",toNode:"counter",toPort:"period"},{fromNode:"counter",fromPort:"next_total",toNode:"set_total",toPort:"value"},{fromNode:"counter",fromPort:"next_window",toNode:"set_window",toPort:"value"},{fromNode:"counter",fromPort:"next_ticks",toNode:"set_ticks",toPort:"value"},{fromNode:"counter",fromPort:"next_was_on",toNode:"set_was_on",toPort:"value"},{fromNode:"counter",fromPort:"next_record",toNode:"set_record",toPort:"value"},{fromNode:"counter",fromPort:"next_history",toNode:"set_history",toPort:"value"},{fromNode:"get_total",fromPort:"value",toNode:"stats",toPort:"total"},{fromNode:"get_window",fromPort:"value",toNode:"stats",toPort:"window"},{fromNode:"get_ticks",fromPort:"value",toNode:"stats",toPort:"ticks"},{fromNode:"period",fromPort:"value",toNode:"stats",toPort:"period"},{fromNode:"get_record",fromPort:"value",toNode:"stats",toPort:"record"},{fromNode:"get_history",fromPort:"value",toNode:"stats",toPort:"history"},{fromNode:"stats",fromPort:"gizmos",toNode:"stats_screen",toPort:"gizmos"},{fromNode:"counter",fromPort:"rate",toNode:"rate_view",toPort:"value"}],nodes:[{defaultPortValues:{},id:"set_was_on",properties:{variableName:"was_on"},type:"set_variable",x:720.0d,y:523.2222222222222d},{defaultPortValues:{},id:"period",label:"Ticks in one minute",properties:{value:1200.0d},type:"number",x:0.0d,y:0.0d},{defaultPortValues:{},id:"get_history",properties:{variableName:"history"},type:"variable",x:240.0d,y:562.0d},{defaultPortValues:{},id:"about",properties:{comment:"Production statistics: counts every item that passes a Create Smart Observer (or any redstone pulse) and shows the total, items per minute for the last five minutes and the best minute on Screen 0."},type:"comment",x:-240.0d,y:0.0d},{defaultPortValues:{},id:"get_window",properties:{variableName:"window"},type:"variable",x:240.0d,y:258.0d},{defaultPortValues:{},id:"counter",label:"Counts rising edges",properties:{codeScript:"next_was_on = 0;
+if (pulse > 0) { next_was_on = 1; }
+next_total = total;
+next_window = window;
+if (pulse > 0 && was_on < 0.5) {
+    next_total = total + 1;
+    next_window = window + 1;
+}
+next_ticks = ticks + 1;
+next_record = record;
+next_history = history;
+if (next_ticks >= period) {
+    next_ticks = 0;
+    next_history = str(next_window) + ',' + part(history, ',', 0) + ',' + part(history, ',', 1) + ',' + part(history, ',', 2) + ',' + part(history, ',', 3);
+    next_record = max(record, next_window);
+    next_window = 0;
+}
+if (reset > 0) {
+    next_total = 0;
+    next_window = 0;
+    next_ticks = 0;
+    next_record = 0;
+    next_history = '0,0,0,0,0';
+}
+rate = num(part(next_history, ',', 0));
+",inputs:["pulse","reset","was_on","total","window","ticks","record","history","period"],outputs:["next_total","next_window","next_ticks","next_was_on","next_record","next_history","rate"]},type:"custom",x:480.0d,y:200.22222222222223d},{defaultPortValues:{},id:"set_window",properties:{variableName:"window"},type:"set_variable",x:720.0d,y:343.22222222222223d},{defaultPortValues:{},id:"stats_screen",label:"Screen 0",properties:{screenIndex:0},type:"screen",x:720.0d,y:877.2222222222222d},{defaultPortValues:{},id:"rate_view",label:"Items in the last minute",properties:{},type:"number_viewer",x:720.0d,y:793.2222222222222d},{defaultPortValues:{},id:"set_ticks",properties:{variableName:"ticks"},type:"set_variable",x:720.0d,y:433.22222222222223d},{defaultPortValues:{},id:"get_ticks",properties:{variableName:"ticks"},type:"variable",x:240.0d,y:334.0d},{defaultPortValues:{},id:"set_history",properties:{variableName:"history"},type:"set_variable",x:720.0d,y:703.2222222222222d},{defaultPortValues:{},id:"get_record",properties:{variableName:"record"},type:"variable",x:240.0d,y:486.0d},{defaultPortValues:{},id:"set_record",properties:{variableName:"record"},type:"set_variable",x:720.0d,y:613.2222222222222d},{defaultPortValues:{},id:"stats",label:"Statistics screen",properties:{codeScript:"double top = max(record, 1);
+double h1 = num(part(history, ',', 0)) / top * 26;
+double h2 = num(part(history, ',', 1)) / top * 26;
+double h3 = num(part(history, ',', 2)) / top * 26;
+double h4 = num(part(history, ',', 3)) / top * 26;
+double h5 = num(part(history, ',', 4)) / top * 26;
+string g = '[{\"type\":\"2d\",\"shape\":\"rect\",\"x\":50,\"y\":50,\"w\":100,\"h\":100,\"color\":\"#C0182018\",\"layer\":-1}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"text\",\"x\":50,\"y\":7,\"text\":\"PRODUCTION\",\"color\":\"#FFD060\",\"scale\":0.5}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"text\",\"x\":50,\"y\":22,\"text\":\"' + fixed(total, 0) + '\",\"color\":\"#FFFFFF\",\"scale\":1.4}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"text\",\"x\":50,\"y\":36,\"text\":\"this minute ' + fixed(window, 0) + '   best ' + fixed(record, 0) + '/min\",\"color\":\"#A0FFA0\",\"scale\":0.4}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"rect\",\"x\":' + fixed(4 + ticks / period * 46, 1) + ',\"y\":43,\"w\":' + fixed(ticks / period * 92, 1) + ',\"h\":2,\"color\":\"#60D0FF\"}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"rect\",\"x\":82,\"y\":' + fixed(88 - h1 / 2, 1) + ',\"w\":12,\"h\":' + fixed(max(h1, 1), 1) + ',\"color\":\"#60FF80\"}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"rect\",\"x\":66,\"y\":' + fixed(88 - h2 / 2, 1) + ',\"w\":12,\"h\":' + fixed(max(h2, 1), 1) + ',\"color\":\"#40C060\"}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"rect\",\"x\":50,\"y\":' + fixed(88 - h3 / 2, 1) + ',\"w\":12,\"h\":' + fixed(max(h3, 1), 1) + ',\"color\":\"#40C060\"}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"rect\",\"x\":34,\"y\":' + fixed(88 - h4 / 2, 1) + ',\"w\":12,\"h\":' + fixed(max(h4, 1), 1) + ',\"color\":\"#40C060\"}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"rect\",\"x\":18,\"y\":' + fixed(88 - h5 / 2, 1) + ',\"w\":12,\"h\":' + fixed(max(h5, 1), 1) + ',\"color\":\"#40C060\"}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"text\",\"x\":50,\"y\":95,\"text\":\"items per minute, newest right\",\"color\":\"#C0C0C0\",\"scale\":0.35}]';
+gizmos = g;
+",inputs:["total","window","ticks","period","record","history"],outputs:["gizmos"]},type:"custom",x:480.0d,y:396.22222222222223d},{defaultPortValues:{},id:"pulse",label:"Item pulses (observer + hopper)",properties:{freq1:"minecraft:observer",freq2:"minecraft:hopper",receivedStrength:0},type:"link_input",x:240.0d,y:0.0d},{defaultPortValues:{},id:"reset",label:"Reset button (stone button + hopper)",properties:{freq1:"minecraft:stone_button",freq2:"minecraft:hopper",receivedStrength:0},type:"link_input",x:240.0d,y:91.0d},{defaultPortValues:{},id:"set_total",properties:{variableName:"total"},type:"set_variable",x:720.0d,y:253.22222222222223d},{defaultPortValues:{},id:"get_total",properties:{variableName:"total"},type:"variable",x:240.0d,y:182.0d},{defaultPortValues:{},id:"hardware",properties:{comment:"Put a Redstone Link tuned to observer + hopper next to the observer; a button on a link tuned to stone button + hopper resets the counters. The Memory Module keeps the numbers visible in the variables list."},type:"comment",x:-240.0d,y:175.0d},{defaultPortValues:{},id:"get_was_on",properties:{variableName:"was_on"},type:"variable",x:240.0d,y:410.0d}],variables:[{name:"total",type:"number",value:"0.0"},{name:"ticks",type:"number",value:"0.0"},{name:"record",type:"number",value:"0.0"},{name:"was_on",type:"number",value:"0.0"},{name:"window",type:"number",value:"0.0"},{name:"history",type:"text",value:"0,0,0,0,0"}]}

@@ -34,7 +34,7 @@ public class ServoMotorBlock extends KineticBlock implements IBE<ServoMotorBlock
 
     public ServoMotorBlock(Properties properties) {
         super(properties);
-        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.UP));
+        this.registerDefaultState(this.stateDefinition.any().setValue(com.radiologistics.create.link.PortSocket.TUBE, false).setValue(FACING, Direction.UP));
     }
 
     @Override
@@ -48,7 +48,7 @@ public class ServoMotorBlock extends KineticBlock implements IBE<ServoMotorBlock
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, com.radiologistics.create.link.PortSocket.TUBE);
     }
 
     @Override
@@ -76,7 +76,32 @@ public class ServoMotorBlock extends KineticBlock implements IBE<ServoMotorBlock
         if (WrenchHelper.isWrench(stack)) {
             return WrenchHelper.handleWrench(state, level, pos, player, stack);
         }
+        if (!hasInputCog() && com.simibubi.create.AllBlocks.COGWHEEL.isIn(stack)) {
+            if (!level.isClientSide()) {
+                swapVariant(level, pos, state, com.radiologistics.create.registry.ModBlocks.SERVO_MOTOR_COG.get());
+                if (!player.isCreative()) {
+                    stack.shrink(1);
+                }
+                level.playSound(null, pos, net.minecraft.sounds.SoundEvents.WOOD_PLACE, net.minecraft.sounds.SoundSource.BLOCKS, 1.0f, 1.0f);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide());
+        }
         return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+    }
+
+    public boolean hasInputCog() {
+        return false;
+    }
+
+    protected static void swapVariant(Level level, BlockPos pos, BlockState state, Block target) {
+        BlockState next = target.defaultBlockState().setValue(FACING, state.getValue(FACING)).setValue(com.radiologistics.create.link.PortSocket.TUBE, state.getValue(com.radiologistics.create.link.PortSocket.TUBE));
+        BlockEntity previous = level.getBlockEntity(pos);
+        com.simibubi.create.content.kinetics.base.KineticBlockEntity.switchToBlockState(level, pos, next);
+        if (previous instanceof ServoMotorBlockEntity old && level.getBlockEntity(pos) instanceof ServoMotorBlockEntity current && current != old) {
+            current.copyControlStateFrom(old);
+            current.setChanged();
+            level.sendBlockUpdated(pos, next, next, 3);
+        }
     }
 
     @Override
@@ -88,40 +113,7 @@ public class ServoMotorBlock extends KineticBlock implements IBE<ServoMotorBlock
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @org.jetbrains.annotations.Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide() && placer instanceof ServerPlayer player) {
-            BlockPos computerPos = com.radiologistics.create.network.PlayerLinkManager.getPendingLink(player.getUUID());
-            if (computerPos != null) {
-                BlockEntity be = BaseModuleBlock.resolveBlockEntity(level, computerPos);
-                if (be instanceof MainComputerBlockEntity computer) {
-                    net.minecraft.world.phys.Vec3 p1 = MainComputerBlockEntity.getWorldPos(level, pos);
-                    net.minecraft.world.phys.Vec3 p2 = MainComputerBlockEntity.getWorldPos(level, computerPos);
-                    double distSq = p1.distanceToSqr(p2);
-                    if (distSq > 100.0) {
-                        player.displayClientMessage(Component.literal("too far").withStyle(ChatFormatting.RED), true);
-                    } else {
-                        boolean success = computer.linkModule("servo_motor", pos);
-                        if (success) {
-                            BlockEntity moduleBE = level.getBlockEntity(pos);
-                            if (moduleBE instanceof ServoMotorBlockEntity module) {
-                                module.setComputerPos(computerPos);
-                                module.setChanged();
-                            }
-                            player.displayClientMessage(Component.literal("success").withStyle(ChatFormatting.GREEN), true);
-                            com.radiologistics.create.network.PlayerLinkManager.setPendingLink(player, null);
-                            return;
-                        } else {
-                            player.displayClientMessage(Component.literal("module already connected").withStyle(ChatFormatting.RED), true);
-                        }
-                    }
-                } else {
-                    player.displayClientMessage(Component.literal("no computer assigned").withStyle(ChatFormatting.RED), true);
-                }
-            } else {
-                player.displayClientMessage(Component.literal("no computer assigned").withStyle(ChatFormatting.RED), true);
-            }
-            if (!player.isCreative()) {
-                Block.popResource(level, pos, new ItemStack(this));
-            }
-            level.removeBlock(pos, false);
+            player.displayClientMessage(Component.translatable("message.radiologistics.link.placed_unlinked").withStyle(ChatFormatting.GRAY), true);
         }
     }
 
@@ -129,7 +121,7 @@ public class ServoMotorBlock extends KineticBlock implements IBE<ServoMotorBlock
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock())) {
             BlockEntity be = level.getBlockEntity(pos);
-            if (be instanceof ServoMotorBlockEntity module) {
+            if (be instanceof ServoMotorBlockEntity module && !(newState.getBlock() instanceof ServoMotorBlock)) {
                 BlockPos computerPos = module.getComputerPos();
                 if (computerPos != null && !level.isClientSide()) {
                     if (!isMoving && !com.radiologistics.create.Radiologistics.isServerStopping) {

@@ -1,8 +1,914 @@
 {
-  "variants": {
-    "facing=north": { "model": "radiologistics:block/transparent_screen" },
-    "facing=south": { "model": "radiologistics:block/transparent_screen", "y": 180 },
-    "facing=east": { "model": "radiologistics:block/transparent_screen", "y": 90 },
-    "facing=west": { "model": "radiologistics:block/transparent_screen", "y": 270 }
-  }
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "up": "false",
+        "down": "false",
+        "left": "false",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "false",
+        "down": "false",
+        "left": "false",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "false",
+        "down": "false",
+        "left": "false",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "false",
+        "down": "false",
+        "left": "false",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "up": "true",
+        "down": "false",
+        "left": "false",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_u"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "true",
+        "down": "false",
+        "left": "false",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_u",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "true",
+        "down": "false",
+        "left": "false",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_u",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "true",
+        "down": "false",
+        "left": "false",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_u",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "up": "false",
+        "down": "true",
+        "left": "false",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_d"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "false",
+        "down": "true",
+        "left": "false",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_d",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "false",
+        "down": "true",
+        "left": "false",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_d",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "false",
+        "down": "true",
+        "left": "false",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_d",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "up": "true",
+        "down": "true",
+        "left": "false",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_ud"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "true",
+        "down": "true",
+        "left": "false",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_ud",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "true",
+        "down": "true",
+        "left": "false",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_ud",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "true",
+        "down": "true",
+        "left": "false",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_ud",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "up": "false",
+        "down": "false",
+        "left": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_l"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "false",
+        "down": "false",
+        "left": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_l",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "false",
+        "down": "false",
+        "left": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_l",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "false",
+        "down": "false",
+        "left": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_l",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "up": "true",
+        "down": "false",
+        "left": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_ul"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "true",
+        "down": "false",
+        "left": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_ul",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "true",
+        "down": "false",
+        "left": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_ul",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "true",
+        "down": "false",
+        "left": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_ul",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "up": "false",
+        "down": "true",
+        "left": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_dl"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "false",
+        "down": "true",
+        "left": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_dl",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "false",
+        "down": "true",
+        "left": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_dl",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "false",
+        "down": "true",
+        "left": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_dl",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "up": "true",
+        "down": "true",
+        "left": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_udl"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "true",
+        "down": "true",
+        "left": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_udl",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "true",
+        "down": "true",
+        "left": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_udl",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "true",
+        "down": "true",
+        "left": "true",
+        "right": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_udl",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "up": "false",
+        "down": "false",
+        "left": "false",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_r"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "false",
+        "down": "false",
+        "left": "false",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_r",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "false",
+        "down": "false",
+        "left": "false",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_r",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "false",
+        "down": "false",
+        "left": "false",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_r",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "up": "true",
+        "down": "false",
+        "left": "false",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_ur"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "true",
+        "down": "false",
+        "left": "false",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_ur",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "true",
+        "down": "false",
+        "left": "false",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_ur",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "true",
+        "down": "false",
+        "left": "false",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_ur",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "up": "false",
+        "down": "true",
+        "left": "false",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_dr"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "false",
+        "down": "true",
+        "left": "false",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_dr",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "false",
+        "down": "true",
+        "left": "false",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_dr",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "false",
+        "down": "true",
+        "left": "false",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_dr",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "up": "true",
+        "down": "true",
+        "left": "false",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_udr"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "true",
+        "down": "true",
+        "left": "false",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_udr",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "true",
+        "down": "true",
+        "left": "false",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_udr",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "true",
+        "down": "true",
+        "left": "false",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_udr",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "up": "false",
+        "down": "false",
+        "left": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_lr"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "false",
+        "down": "false",
+        "left": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_lr",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "false",
+        "down": "false",
+        "left": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_lr",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "false",
+        "down": "false",
+        "left": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_lr",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "up": "true",
+        "down": "false",
+        "left": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_ulr"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "true",
+        "down": "false",
+        "left": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_ulr",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "true",
+        "down": "false",
+        "left": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_ulr",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "true",
+        "down": "false",
+        "left": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_ulr",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "up": "false",
+        "down": "true",
+        "left": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_dlr"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "false",
+        "down": "true",
+        "left": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_dlr",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "false",
+        "down": "true",
+        "left": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_dlr",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "false",
+        "down": "true",
+        "left": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_dlr",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "up": "true",
+        "down": "true",
+        "left": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_udlr"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "up": "true",
+        "down": "true",
+        "left": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_udlr",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "up": "true",
+        "down": "true",
+        "left": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_udlr",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "up": "true",
+        "down": "true",
+        "left": "true",
+        "right": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/transparent_screen/joined_udlr",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "down": "false",
+        "right": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/transparent_screen"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "down": "false",
+        "right": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/transparent_screen",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "down": "false",
+        "right": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/transparent_screen",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "down": "false",
+        "right": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/transparent_screen",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "down": "false",
+        "right": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/transparent_screen_glass"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "down": "false",
+        "right": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/transparent_screen_glass",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "down": "false",
+        "right": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/transparent_screen_glass",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "down": "false",
+        "right": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/transparent_screen_glass",
+        "y": 270
+      }
+    }
+  ]
 }

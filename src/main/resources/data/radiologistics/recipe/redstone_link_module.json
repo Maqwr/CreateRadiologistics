@@ -1,24 +1,25 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "redstone",
+  "category": "misc",
   "key": {
-    "E": {
-      "item": "create:electron_tube"
-    },
     "L": {
       "item": "create:redstone_link"
     },
+    "B": {
+      "item": "radiologistics:circuit_board"
+    },
     "S": {
-      "item": "create:brass_sheet"
+      "tag": "c:plates/brass"
     }
   },
   "pattern": [
-    " E ",
-    " L ",
-    " S "
+    "L",
+    "B",
+    "S"
   ],
   "result": {
     "count": 1,
     "id": "radiologistics:redstone_link_module"
-  }
+  },
+  "show_notification": false
 }

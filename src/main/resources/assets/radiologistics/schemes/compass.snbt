@@ -1,0 +1,14 @@
+{links:[{fromNode:"gyro",fromPort:"Yaw",toNode:"rose",toPort:"yaw"},{fromNode:"rose",fromPort:"gizmos",toNode:"compass_screen",toPort:"gizmos"}],nodes:[{defaultPortValues:{},id:"about",properties:{comment:"Compass: shows where the arrow of gyroscope 0 points. 0 is north, 90 east, 180 south, 270 west. Put the gyroscope on the craft with its arrow toward the nose."},type:"comment",x:-240.0d,y:0.0d},{defaultPortValues:{},id:"rose",label:"Compass rose",properties:{codeScript:"double heading = round((yaw + 360) % 360) % 360;
+string side = part('N,NE,E,SE,S,SW,W,NW', ',', floor((heading + 22.5) / 45) % 8);
+double n = rad(-yaw);
+double e = rad(90 - yaw);
+string g = '[{\"type\":\"2d\",\"shape\":\"rect\",\"x\":50,\"y\":50,\"w\":100,\"h\":100,\"color\":\"#C0101820\",\"layer\":-1}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"circle\",\"x\":50,\"y\":54,\"w\":84,\"h\":84,\"color\":\"#60FFFFFF\",\"outline\":1}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"text\",\"x\":' + fixed(50 + sin(n) * 32, 1) + ',\"y\":' + fixed(54 - cos(n) * 32, 1) + ',\"text\":\"N\",\"color\":\"#FF6060\"}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"text\",\"x\":' + fixed(50 + sin(e) * 32, 1) + ',\"y\":' + fixed(54 - cos(e) * 32, 1) + ',\"text\":\"E\",\"color\":\"#FFFFFF\"}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"text\",\"x\":' + fixed(50 - sin(n) * 32, 1) + ',\"y\":' + fixed(54 + cos(n) * 32, 1) + ',\"text\":\"S\",\"color\":\"#FFFFFF\"}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"text\",\"x\":' + fixed(50 - sin(e) * 32, 1) + ',\"y\":' + fixed(54 + cos(e) * 32, 1) + ',\"text\":\"W\",\"color\":\"#FFFFFF\"}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"rect\",\"x\":50,\"y\":8,\"w\":2,\"h\":10,\"color\":\"#FFD060\"}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"text\",\"x\":50,\"y\":50,\"text\":\"' + fixed(heading, 0) + '\",\"color\":\"#80FFFF\",\"scale\":1.3}';
+gizmos = g + ',{\"type\":\"2d\",\"shape\":\"text\",\"x\":50,\"y\":63,\"text\":\"' + side + '\",\"color\":\"#9FB8C8\",\"scale\":0.8}]';
+",inputs:["yaw"],outputs:["gizmos"]},type:"custom",x:480.0d,y:4.0d},{defaultPortValues:{},id:"compass_screen",label:"Screen 0",properties:{screenIndex:0},type:"screen",x:720.0d,y:4.0d},{defaultPortValues:{},id:"gyro",label:"Gyroscope 0",properties:{gyroIndex:0},type:"gyroscope",x:240.0d,y:0.0d}],variables:[]}

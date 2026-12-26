@@ -1,0 +1,37 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "simulated"
+      }
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "item": "minecraft:compass"
+    },
+    "G": {
+      "item": "create:precision_mechanism"
+    },
+    "L": {
+      "item": "create:andesite_alloy"
+    },
+    "H": {
+      "item": "create:andesite_casing"
+    }
+  },
+  "pattern": [
+    " C ",
+    " G ",
+    "LHL"
+  ],
+  "result": {
+    "count": 1,
+    "id": "radiologistics:gyroscope_sensor"
+  },
+  "show_notification": false
+}

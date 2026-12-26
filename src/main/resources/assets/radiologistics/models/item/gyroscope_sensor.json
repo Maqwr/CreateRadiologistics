@@ -1,3 +1,16 @@
 {
-  "parent": "radiologistics:block/gyroscope_sensor"
+  "parent": "block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "radiologistics:block/gyroscope_base"
+  },
+  "children": {
+    "body": {
+      "parent": "radiologistics:block/gyroscope_sensor"
+    },
+    "ball": {
+      "parent": "radiologistics:block/gyroscope_sensor_gyro",
+      "render_type": "minecraft:translucent"
+    }
+  }
 }

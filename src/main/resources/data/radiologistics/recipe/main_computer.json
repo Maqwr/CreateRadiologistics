@@ -1,30 +1,32 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "redstone",
+  "type": "create:mechanical_crafting",
+  "accept_mirrored": false,
+  "category": "misc",
   "key": {
+    "T": {
+      "item": "radiologistics:vacuum_tube"
+    },
     "B": {
+      "item": "radiologistics:circuit_board"
+    },
+    "H": {
       "item": "create:brass_casing"
     },
-    "C": {
-      "item": "minecraft:comparator"
-    },
-    "E": {
-      "item": "create:electron_tube"
+    "S": {
+      "tag": "c:plates/brass"
     },
     "P": {
       "item": "create:precision_mechanism"
-    },
-    "S": {
-      "item": "create:brass_sheet"
     }
   },
   "pattern": [
-    "ECE",
     "SPS",
-    "SBS"
+    "BTB",
+    "SHS"
   ],
   "result": {
     "count": 1,
     "id": "radiologistics:main_computer"
-  }
+  },
+  "show_notification": false
 }

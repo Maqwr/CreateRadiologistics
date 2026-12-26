@@ -30,6 +30,14 @@ public class ServoMotorBlockEntity extends com.simibubi.create.content.kinetics.
         this.computerPos = pos;
     }
 
+    public void copyControlStateFrom(ServoMotorBlockEntity other) {
+        this.computerPos = other.computerPos;
+        this.rotationRatio = other.rotationRatio;
+        this.currentAngle = other.currentAngle;
+        this.targetAngle = other.targetAngle;
+        this.angleControlActive = other.angleControlActive;
+    }
+
     public float getRotationRatio() {
         return rotationRatio;
     }

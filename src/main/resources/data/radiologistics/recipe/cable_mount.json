@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "tag": "c:nuggets/copper"
+    },
+    "A": {
+      "item": "create:andesite_alloy"
+    }
+  },
+  "pattern": [
+    "C",
+    "A"
+  ],
+  "result": {
+    "count": 4,
+    "id": "radiologistics:cable_mount"
+  },
+  "show_notification": true
+}

@@ -64,6 +64,10 @@ public class VirtualLinkable implements IRedstoneLinkable {
         }
     }
 
+    public MainComputerBlockEntity getComputer() {
+        return computer;
+    }
+
     public String getNodeId() {
         return nodeId;
     }

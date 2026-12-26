@@ -4,7 +4,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.ModelResourceLocation;
@@ -22,7 +22,7 @@ public class GyroscopeSensorRenderer implements BlockEntityRenderer<GyroscopeSen
     public void render(GyroscopeSensorBlockEntity be, float partialTicks, PoseStack poseStack, MultiBufferSource buffer, int combinedLight, int combinedOverlay) {
         poseStack.pushPose();
 
-        poseStack.translate(8f / 16f, 6f / 16f, 8f / 16f);
+        poseStack.translate(8f / 16f, 7.5f / 16f, 8f / 16f);
 
         double[] q = be.getWorldQuaternion(be.getLevel());
         poseStack.mulPose(new org.joml.Quaternionf((float) q[0], (float) q[1], (float) q[2], (float) q[3]).conjugate());
@@ -34,10 +34,10 @@ public class GyroscopeSensorRenderer implements BlockEntityRenderer<GyroscopeSen
             poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(yRot));
         }
 
-        poseStack.translate(-8f / 16f, -6f / 16f, -8f / 16f);
+        poseStack.translate(-8f / 16f, -7.5f / 16f, -8f / 16f);
 
         BakedModel model = Minecraft.getInstance().getModelManager().getModel(GYRO_MODEL);
-        VertexConsumer consumer = buffer.getBuffer(RenderType.cutout());
+        VertexConsumer consumer = buffer.getBuffer(Sheets.translucentCullBlockSheet());
 
         Minecraft.getInstance().getBlockRenderer().getModelRenderer().renderModel(
             poseStack.last(),

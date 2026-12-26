@@ -1,108 +1,868 @@
 {
-  "variants": {
-    "assembled=false,facing=down,powered=false": {
-      "model": "radiologistics:block/servo_bearing/block",
-      "x": 180
+  "multipart": [
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "down",
+        "powered": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/servo_bearing/block",
+        "x": 180
+      }
     },
-    "assembled=false,facing=down,powered=true": {
-      "model": "radiologistics:block/servo_bearing/block",
-      "x": 180
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "down",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/servo_bearing/block",
+        "x": 180
+      }
     },
-    "assembled=false,facing=east,powered=false": {
-      "model": "radiologistics:block/servo_bearing/block",
-      "x": 90,
-      "y": 90
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "east",
+        "powered": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/servo_bearing/block",
+        "x": 90,
+        "y": 90
+      }
     },
-    "assembled=false,facing=east,powered=true": {
-      "model": "radiologistics:block/servo_bearing/block",
-      "x": 90,
-      "y": 90
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "east",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/servo_bearing/block",
+        "x": 90,
+        "y": 90
+      }
     },
-    "assembled=false,facing=north,powered=false": {
-      "model": "radiologistics:block/servo_bearing/block",
-      "x": 90
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "north",
+        "powered": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/servo_bearing/block",
+        "x": 90
+      }
     },
-    "assembled=false,facing=north,powered=true": {
-      "model": "radiologistics:block/servo_bearing/block",
-      "x": 90
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "north",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/servo_bearing/block",
+        "x": 90
+      }
     },
-    "assembled=false,facing=south,powered=false": {
-      "model": "radiologistics:block/servo_bearing/block",
-      "x": 90,
-      "y": 180
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "south",
+        "powered": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/servo_bearing/block",
+        "x": 90,
+        "y": 180
+      }
     },
-    "assembled=false,facing=south,powered=true": {
-      "model": "radiologistics:block/servo_bearing/block",
-      "x": 90,
-      "y": 180
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "south",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/servo_bearing/block",
+        "x": 90,
+        "y": 180
+      }
     },
-    "assembled=false,facing=up,powered=false": {
-      "model": "radiologistics:block/servo_bearing/block"
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "up",
+        "powered": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/servo_bearing/block"
+      }
     },
-    "assembled=false,facing=up,powered=true": {
-      "model": "radiologistics:block/servo_bearing/block"
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "up",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/servo_bearing/block"
+      }
     },
-    "assembled=false,facing=west,powered=false": {
-      "model": "radiologistics:block/servo_bearing/block",
-      "x": 90,
-      "y": 270
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "west",
+        "powered": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/servo_bearing/block",
+        "x": 90,
+        "y": 270
+      }
     },
-    "assembled=false,facing=west,powered=true": {
-      "model": "radiologistics:block/servo_bearing/block",
-      "x": 90,
-      "y": 270
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "west",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/servo_bearing/block",
+        "x": 90,
+        "y": 270
+      }
     },
-    "assembled=true,facing=down,powered=false": {
-      "model": "radiologistics:block/servo_bearing/block_assembled",
-      "x": 180
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "down",
+        "powered": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/servo_bearing/block_assembled",
+        "x": 180
+      }
     },
-    "assembled=true,facing=down,powered=true": {
-      "model": "radiologistics:block/servo_bearing/block_assembled",
-      "x": 180
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "down",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/servo_bearing/block_assembled",
+        "x": 180
+      }
     },
-    "assembled=true,facing=east,powered=false": {
-      "model": "radiologistics:block/servo_bearing/block_assembled",
-      "x": 90,
-      "y": 90
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "east",
+        "powered": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/servo_bearing/block_assembled",
+        "x": 90,
+        "y": 90
+      }
     },
-    "assembled=true,facing=east,powered=true": {
-      "model": "radiologistics:block/servo_bearing/block_assembled",
-      "x": 90,
-      "y": 90
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "east",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/servo_bearing/block_assembled",
+        "x": 90,
+        "y": 90
+      }
     },
-    "assembled=true,facing=north,powered=false": {
-      "model": "radiologistics:block/servo_bearing/block_assembled",
-      "x": 90
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "north",
+        "powered": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/servo_bearing/block_assembled",
+        "x": 90
+      }
     },
-    "assembled=true,facing=north,powered=true": {
-      "model": "radiologistics:block/servo_bearing/block_assembled",
-      "x": 90
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "north",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/servo_bearing/block_assembled",
+        "x": 90
+      }
     },
-    "assembled=true,facing=south,powered=false": {
-      "model": "radiologistics:block/servo_bearing/block_assembled",
-      "x": 90,
-      "y": 180
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "south",
+        "powered": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/servo_bearing/block_assembled",
+        "x": 90,
+        "y": 180
+      }
     },
-    "assembled=true,facing=south,powered=true": {
-      "model": "radiologistics:block/servo_bearing/block_assembled",
-      "x": 90,
-      "y": 180
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "south",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/servo_bearing/block_assembled",
+        "x": 90,
+        "y": 180
+      }
     },
-    "assembled=true,facing=up,powered=false": {
-      "model": "radiologistics:block/servo_bearing/block_assembled"
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "up",
+        "powered": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/servo_bearing/block_assembled"
+      }
     },
-    "assembled=true,facing=up,powered=true": {
-      "model": "radiologistics:block/servo_bearing/block_assembled"
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "up",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/servo_bearing/block_assembled"
+      }
     },
-    "assembled=true,facing=west,powered=false": {
-      "model": "radiologistics:block/servo_bearing/block_assembled",
-      "x": 90,
-      "y": 270
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "west",
+        "powered": "false"
+      },
+      "apply": {
+        "model": "radiologistics:block/servo_bearing/block_assembled",
+        "x": 90,
+        "y": 270
+      }
     },
-    "assembled=true,facing=west,powered=true": {
-      "model": "radiologistics:block/servo_bearing/block_assembled",
-      "x": 90,
-      "y": 270
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "west",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/servo_bearing/block_assembled",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "down",
+        "powered": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "down",
+        "powered": "true",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "east",
+        "powered": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "east",
+        "powered": "true",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "north",
+        "powered": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "north",
+        "powered": "true",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "south",
+        "powered": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "south",
+        "powered": "true",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "up",
+        "powered": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing"
+      }
+    },
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "up",
+        "powered": "true",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing"
+      }
+    },
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "west",
+        "powered": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "west",
+        "powered": "true",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "down",
+        "powered": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "down",
+        "powered": "true",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "east",
+        "powered": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "east",
+        "powered": "true",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "north",
+        "powered": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "north",
+        "powered": "true",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "south",
+        "powered": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "south",
+        "powered": "true",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "up",
+        "powered": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing"
+      }
+    },
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "up",
+        "powered": "true",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing"
+      }
+    },
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "west",
+        "powered": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "west",
+        "powered": "true",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "down",
+        "powered": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing_glass",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "down",
+        "powered": "true",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing_glass",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "east",
+        "powered": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing_glass",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "east",
+        "powered": "true",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing_glass",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "north",
+        "powered": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing_glass",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "north",
+        "powered": "true",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing_glass",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "south",
+        "powered": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing_glass",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "south",
+        "powered": "true",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing_glass",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "up",
+        "powered": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing_glass"
+      }
+    },
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "up",
+        "powered": "true",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing_glass"
+      }
+    },
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "west",
+        "powered": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing_glass",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "assembled": "false",
+        "facing": "west",
+        "powered": "true",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing_glass",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "down",
+        "powered": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing_glass",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "down",
+        "powered": "true",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing_glass",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "east",
+        "powered": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing_glass",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "east",
+        "powered": "true",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing_glass",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "north",
+        "powered": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing_glass",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "north",
+        "powered": "true",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing_glass",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "south",
+        "powered": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing_glass",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "south",
+        "powered": "true",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing_glass",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "up",
+        "powered": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing_glass"
+      }
+    },
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "up",
+        "powered": "true",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing_glass"
+      }
+    },
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "west",
+        "powered": "false",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing_glass",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "assembled": "true",
+        "facing": "west",
+        "powered": "true",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/servo_bearing_glass",
+        "x": 90,
+        "y": 270
+      }
     }
-  }
+  ]
 }

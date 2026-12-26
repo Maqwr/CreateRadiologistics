@@ -1,7 +1,6 @@
 package com.radiologistics.create.gui;
 
 import com.radiologistics.create.Radiologistics;
-import com.radiologistics.create.network.PlayerLinkManager;
 import com.radiologistics.create.registry.ModItems;
 import com.radiologistics.create.block.MainComputerBlockEntity;
 import com.radiologistics.create.block.BaseModuleBlockEntity;
@@ -18,8 +17,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
-import java.util.Set;
-import java.util.HashSet;
 import java.util.Map;
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -40,26 +37,11 @@ public class LinkOutlineRenderer {
         ItemStack main = player.getMainHandItem();
         ItemStack off = player.getOffhandItem();
 
-        BlockPos wireSelectedPos = getWireSelectedPos(main);
-        if (wireSelectedPos == null) {
-            wireSelectedPos = getWireSelectedPos(off);
-        }
-
-        if (wireSelectedPos != null) {
-            Set<BlockPos> group = findConnectedGroup(player.level(), wireSelectedPos);
-            for (BlockPos pos : group) {
-                renderOutline(player, pos);
-            }
-            renderTextDisplays(event, player, wireSelectedPos);
-            return;
-        }
-
-        BlockPos targetPos = PlayerLinkManager.getClientPendingLink();
-        if (targetPos != null) {
-            boolean holdingModule = isModuleItem(main) || isModuleItem(off);
-            if (holdingModule) {
-                renderOutline(player, targetPos);
-                renderTextDisplays(event, player, targetPos);
+        boolean fork = PortMarkers.toolHand(player) != null;
+        if (fork || CablePlacement.cableHand(player) != null) {
+            BlockPos focus = fork ? PortMarkers.focus() : CablePlacement.focus(player);
+            if (focus != null) {
+                renderTextDisplays(event, player, focus);
             }
             return;
         }
@@ -149,20 +131,6 @@ public class LinkOutlineRenderer {
         bufferSource.endBatch();
     }
 
-    private static BlockPos getWireSelectedPos(ItemStack stack) {
-        if (stack.isEmpty()) return null;
-        if (stack.getItem() == ModItems.WIRE.get()) {
-            net.minecraft.world.item.component.CustomData customData = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
-            if (customData != null) {
-                net.minecraft.nbt.CompoundTag tag = customData.copyTag();
-                if (tag.contains("SelectedPos")) {
-                    return BlockPos.of(tag.getLong("SelectedPos"));
-                }
-            }
-        }
-        return null;
-    }
-
     private static BlockPos getLinkedComputerPos(ItemStack stack) {
         if (stack.isEmpty()) return null;
         if (stack.getItem() == ModItems.WIRE.get() || stack.getItem() == ModItems.PILOT_HELMET.get()) {
@@ -175,35 +143,6 @@ public class LinkOutlineRenderer {
             }
         }
         return null;
-    }
-
-    private static Set<BlockPos> findConnectedGroup(net.minecraft.world.level.Level level, BlockPos startPos) {
-        Set<BlockPos> group = new HashSet<>();
-        group.add(startPos);
-
-        net.minecraft.world.level.block.entity.BlockEntity startBe = level.getBlockEntity(startPos);
-        BlockPos computerPos = null;
-
-        if (startBe instanceof MainComputerBlockEntity) {
-            computerPos = startPos;
-        } else if (startBe instanceof com.radiologistics.create.block.IComputerLinkable module) {
-            computerPos = module.getComputerPos();
-        } else {
-            computerPos = findLinkingComputer(level, startPos);
-        }
-
-        if (computerPos != null) {
-            group.add(computerPos);
-            net.minecraft.world.level.block.entity.BlockEntity compBe = level.getBlockEntity(computerPos);
-            if (compBe instanceof MainComputerBlockEntity computer) {
-                group.addAll(computer.getLinkedModules().values());
-                if (computer.getDisplayLinkPos() != null) {
-                    group.add(computer.getDisplayLinkPos());
-                }
-            }
-        }
-
-        return group;
     }
 
     private static BlockPos findLinkingComputer(net.minecraft.world.level.Level level, BlockPos targetPos) {
@@ -248,24 +187,5 @@ public class LinkOutlineRenderer {
         net.createmod.catnip.outliner.Outliner.getInstance().showAABB(pos, aabb, 2)
             .colored(0xFFFFCD74)
             .lineWidth(0.0625f);
-    }
-
-    private static boolean isNetworkFiltererItem(net.minecraft.world.item.Item item) {
-        net.minecraft.resources.ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
-        return id.getNamespace().equals("create_radar") && id.getPath().equals("network_filterer");
-    }
-
-    private static boolean isModuleItem(ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        var item = stack.getItem();
-        return item == ModItems.REDSTONE_LINK_MODULE.get()
-            || item == ModItems.MEMORY_MODULE.get()
-            || item == ModItems.GYROSCOPE_SENSOR.get()
-            || item == ModItems.ANTENNA.get()
-            || item == ModItems.JAMMER.get()
-            || item == ModItems.AUDIO_MODULE.get()
-            || item == ModItems.TRANSPARENT_SCREEN.get()
-            || item == ModItems.SERVO_MOTOR.get()
-            || isNetworkFiltererItem(item);
     }
 }

@@ -1,7 +1,232 @@
 {
-  "variants": {
-    "type=base": { "model": "radiologistics:block/antenna_base" },
-    "type=middle": { "model": "radiologistics:block/antenna_middle" },
-    "type=top": { "model": "radiologistics:block/antenna_top" }
-  }
+  "multipart": [
+    {
+      "when": {
+        "orient": "up",
+        "type": "base"
+      },
+      "apply": {
+        "model": "radiologistics:block/antenna_base"
+      }
+    },
+    {
+      "when": {
+        "orient": "up",
+        "type": "middle"
+      },
+      "apply": {
+        "model": "radiologistics:block/antenna_middle"
+      }
+    },
+    {
+      "when": {
+        "orient": "up",
+        "type": "top"
+      },
+      "apply": {
+        "model": "radiologistics:block/antenna_top"
+      }
+    },
+    {
+      "when": {
+        "orient": "north",
+        "type": "base"
+      },
+      "apply": {
+        "model": "radiologistics:block/antenna_middle",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "orient": "north",
+        "type": "middle"
+      },
+      "apply": {
+        "model": "radiologistics:block/antenna_middle",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "orient": "north",
+        "type": "top"
+      },
+      "apply": {
+        "model": "radiologistics:block/antenna_top",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "orient": "south",
+        "type": "base"
+      },
+      "apply": {
+        "model": "radiologistics:block/antenna_middle",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "orient": "south",
+        "type": "middle"
+      },
+      "apply": {
+        "model": "radiologistics:block/antenna_middle",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "orient": "south",
+        "type": "top"
+      },
+      "apply": {
+        "model": "radiologistics:block/antenna_top",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "orient": "east",
+        "type": "base"
+      },
+      "apply": {
+        "model": "radiologistics:block/antenna_middle",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "orient": "east",
+        "type": "middle"
+      },
+      "apply": {
+        "model": "radiologistics:block/antenna_middle",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "orient": "east",
+        "type": "top"
+      },
+      "apply": {
+        "model": "radiologistics:block/antenna_top",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "orient": "west",
+        "type": "base"
+      },
+      "apply": {
+        "model": "radiologistics:block/antenna_middle",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "orient": "west",
+        "type": "middle"
+      },
+      "apply": {
+        "model": "radiologistics:block/antenna_middle",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "orient": "west",
+        "type": "top"
+      },
+      "apply": {
+        "model": "radiologistics:block/antenna_top",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "orient": "up",
+        "stem": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/antenna_stem"
+      }
+    },
+    {
+      "when": {
+        "orient": "north",
+        "stem": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/antenna_stem",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "orient": "south",
+        "stem": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/antenna_stem",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "orient": "east",
+        "stem": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/antenna_stem",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "orient": "west",
+        "stem": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/antenna_stem",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "orient": "up",
+        "type": "base",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab"
+      }
+    },
+    {
+      "when": {
+        "orient": "up",
+        "type": "base",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab_glass"
+      }
+    }
+  ]
 }

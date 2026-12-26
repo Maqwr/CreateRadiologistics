@@ -100,7 +100,7 @@ public class HelmetAudiosetNode extends AlgoNode {
     public String getType() { return "helmet_audioset"; }
 
     @Override
-    public List<String> getInputPorts() { return List.of("event", "stream"); }
+    public List<String> getInputPorts() { return List.of("event", "stream", "loop"); }
 
     @Override
     public List<String> getOutputPorts() { return List.of("current_time", "end_time"); }
@@ -291,7 +291,7 @@ public class HelmetAudiosetNode extends AlgoNode {
                         }
                         current = new PlayingSoundState(url, volume, pitch, currentTick);
                         activeSounds.put(computerPos, current);
-                    } else if (current.isFinished()) {
+                    } else if (current.isFinished() && AudioPlayNode.loops(inputValues.get("loop"))) {
                         Long finishTick = finishedTicks.get(computerPos);
                         if (finishTick == null || currentTick > finishTick + 1) {
                             current = new PlayingSoundState(url, volume, pitch, currentTick);
@@ -329,7 +329,7 @@ public class HelmetAudiosetNode extends AlgoNode {
                             }
                             current = new PlayingSoundState(ttsKey, volume, pitch, context.getLevel().getGameTime());
                             activeSounds.put(computerPos, current);
-                        } else if (current.isFinished()) {
+                        } else if (current.isFinished() && AudioPlayNode.loops(inputValues.get("loop"))) {
                             Long finishTick = finishedTicks.get(computerPos);
                             if (finishTick == null || currentTick > finishTick + 1) {
                                 current = new PlayingSoundState(ttsKey, volume, pitch, context.getLevel().getGameTime());

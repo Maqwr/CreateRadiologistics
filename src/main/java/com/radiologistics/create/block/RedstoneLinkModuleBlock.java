@@ -23,7 +23,7 @@ public class RedstoneLinkModuleBlock extends BaseModuleBlock {
 
     public RedstoneLinkModuleBlock(Properties properties) {
         super(properties, "redstone_link");
-        this.registerDefaultState(this.stateDefinition.any().setValue(ACTIVE, false).setValue(FACING, net.minecraft.core.Direction.UP));
+        this.registerDefaultState(this.stateDefinition.any().setValue(com.radiologistics.create.link.PortSocket.TUBE, false).setValue(ACTIVE, false).setValue(FACING, net.minecraft.core.Direction.UP));
     }
 
     @Override
@@ -38,7 +38,7 @@ public class RedstoneLinkModuleBlock extends BaseModuleBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(ACTIVE, FACING);
+        builder.add(ACTIVE, FACING, com.radiologistics.create.link.PortSocket.TUBE);
     }
 
     @Override

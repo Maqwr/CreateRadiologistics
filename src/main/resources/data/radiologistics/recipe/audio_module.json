@@ -1,27 +1,28 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "redstone",
+  "category": "misc",
   "key": {
-    "B": {
-      "item": "create:brass_casing"
-    },
-    "E": {
-      "item": "create:electron_tube"
-    },
     "N": {
       "item": "minecraft:note_block"
     },
-    "S": {
-      "item": "create:brass_sheet"
+    "T": {
+      "item": "radiologistics:vacuum_tube"
+    },
+    "B": {
+      "item": "radiologistics:circuit_board"
+    },
+    "H": {
+      "item": "create:brass_casing"
     }
   },
   "pattern": [
     " N ",
-    "EBE",
-    "SSS"
+    " T ",
+    "BHB"
   ],
   "result": {
     "count": 1,
     "id": "radiologistics:audio_module"
-  }
+  },
+  "show_notification": false
 }

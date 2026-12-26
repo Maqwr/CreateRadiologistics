@@ -4,6 +4,7 @@ import com.radiologistics.create.block.GyroscopeSensorBlockEntity;
 import com.radiologistics.create.block.MainComputerBlockEntity;
 import com.radiologistics.create.compat.CBCIntegrationHelper;
 import com.radiologistics.create.node.AngleMath;
+import com.radiologistics.create.node.AttitudeTracker;
 import com.radiologistics.create.node.EvaluationContext;
 import com.radiologistics.create.node.nodes.*;
 import net.minecraft.core.BlockPos;
@@ -241,6 +242,26 @@ public class AngleStandardTest {
     }
 
     @Test
+    public void gyroscopeYawStaysPutWhenPlaneRollsOrPitchesFromLevel() {
+        for (Direction nose : HORIZONTALS) {
+            double nx = nose.getStepX(), nz = nose.getStepZ();
+            for (Direction arrow : HORIZONTALS) {
+                for (double heading : new double[]{-150, -30, 0, 60, 135}) {
+                    Quaterniond level = new Quaterniond().rotationAxis(Math.toRadians(-heading), 0, 1, 0);
+                    double before = orient(level, arrow)[2];
+                    for (double a : new double[]{-75, -40, -10, 25, 60, 85}) {
+                        Quaterniond rolled = new Quaterniond(level).mul(new Quaterniond().rotationAxis(Math.toRadians(a), nx, 0, nz));
+                        Quaterniond pitched = new Quaterniond(level).mul(new Quaterniond().rotationAxis(Math.toRadians(a), -nz, 0, nx));
+                        String ctx = " nose=" + nose + " arrow=" + arrow + " heading=" + heading + " angle=" + a;
+                        assertAngle(before, orient(rolled, arrow)[2], 1e-6, "yaw after roll" + ctx);
+                        assertAngle(before, orient(pitched, arrow)[2], 1e-6, "yaw after pitch" + ctx);
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     public void gyroscopeGimbalLockStaysFinite() {
         for (Direction f : HORIZONTALS) {
             double[] up = orient(shipQuat(f, 40, 90, 0), f);
@@ -252,6 +273,134 @@ public class AngleStandardTest {
             assertEquals(-90.0, down[0], 1e-6);
             assertEquals(0.0, down[1], 1e-6);
             assertAngle(-120, down[2], 1e-6, "yaw nose-down " + f);
+        }
+    }
+
+    private static double[] track(AttitudeTracker t, Quaterniond q, Direction f, long tick) {
+        return t.update(q.x, q.y, q.z, q.w, f.getStepX(), f.getStepZ(), tick);
+    }
+
+    private static Quaterniond turned(Direction f, double heading, double bank, double pitch, double roll) {
+        double fx = f.getStepX(), fz = f.getStepZ();
+        double turn = AngleMath.heading(fx, fz) - heading;
+        return new Quaterniond().rotationAxis(Math.toRadians(turn), 0, 1, 0)
+                .mul(new Quaterniond().rotationAxis(Math.toRadians(bank), fx, 0, fz))
+                .mul(new Quaterniond().rotationAxis(Math.toRadians(pitch), -fz, 0, fx))
+                .mul(new Quaterniond().rotationAxis(Math.toRadians(roll), fx, 0, fz));
+    }
+
+    @Test
+    public void gyroscopePitchRunsThroughAFullLoopAndYawStaysPut() {
+        for (Direction f : HORIZONTALS) {
+            for (double heading : new double[]{-150, 0, 35, 90, 180}) {
+                for (int dir : new int[]{1, -1}) {
+                    for (double step : new double[]{0.5, 7, 33}) {
+                        AttitudeTracker t = new AttitudeTracker();
+                        long tick = 0;
+                        for (double a = 0; a <= 720; a += step) {
+                            double[] o = track(t, turned(f, heading, 0, dir * a, 0), f, tick++);
+                            String ctx = " facing=" + f + " heading=" + heading + " angle=" + dir * a + " step=" + step;
+                            assertAngle(dir * a, o[0], 1e-4, "pitch" + ctx);
+                            assertAngle(0, o[1], 1e-4, "roll" + ctx);
+                            assertAngle(heading, o[2], 1e-4, "yaw" + ctx);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    public void gyroscopeTellsUpDownAndUpsideDownApart() {
+        AttitudeTracker t = new AttitudeTracker();
+        double[] seen = new double[4];
+        for (int a = 0; a < 360; a += 10) {
+            double[] o = track(t, turned(Direction.NORTH, 0, 0, a, 0), Direction.NORTH, a);
+            if (a % 90 == 0) seen[a / 90] = o[0];
+        }
+        assertArrayEquals(new double[]{0, 90, 180, -90}, seen, 1e-6);
+    }
+
+    @Test
+    public void gyroscopeRollDoesNotMoveYawOrPitch() {
+        for (Direction f : HORIZONTALS) {
+            for (double pitch : new double[]{-88, -83, -60, 0, 45, 80, 86, 90}) {
+                AttitudeTracker t = new AttitudeTracker();
+                long tick = 0;
+                for (double p = 0; Math.abs(p) < Math.abs(pitch); p += Math.signum(pitch) * 5) {
+                    track(t, turned(f, 60, 0, p, 0), f, tick++);
+                }
+                for (double r = 0; r <= 720; r += 9) {
+                    double[] o = track(t, turned(f, 60, 0, pitch, r), f, tick++);
+                    String ctx = " facing=" + f + " pitch=" + pitch + " roll=" + r;
+                    assertAngle(pitch, o[0], 1e-4, "pitch" + ctx);
+                    assertAngle(r, o[1], 1e-4, "roll" + ctx);
+                    assertAngle(60, o[2], 1e-4, "yaw" + ctx);
+                }
+            }
+        }
+    }
+
+    @Test
+    public void gyroscopeLoopWithASmallBankHasNoJumps() {
+        for (double bank : new double[]{-4, -1, 0.2, 2, 4.5}) {
+            AttitudeTracker t = new AttitudeTracker();
+            double[] last = null;
+            for (int i = 0; i <= 1440; i++) {
+                double a = i * 0.5;
+                double[] o = track(t, turned(Direction.EAST, 20, bank, a, 0), Direction.EAST, i);
+                String ctx = " bank=" + bank + " angle=" + a;
+                assertAngle(a, o[0], 6, "pitch" + ctx);
+                assertAngle(20, o[2], 32, "yaw" + ctx);
+                if (last != null) {
+                    for (int k = 0; k < 3; k++) {
+                        assertAngle(last[k], o[k], 8, "step of value " + k + ctx);
+                    }
+                }
+                last = o;
+            }
+        }
+    }
+
+    @Test
+    public void gyroscopeReturnsToTheCompassWhenTheCraftRollsUpright() {
+        AttitudeTracker t = new AttitudeTracker();
+        long tick = 0;
+        for (int a = 0; a <= 180; a += 5) track(t, turned(Direction.NORTH, 30, 0, a, 0), Direction.NORTH, tick++);
+        assertTrue(t.isOverTop());
+        double[] o = null;
+        for (int r = 0; r <= 180; r += 5) o = track(t, turned(Direction.NORTH, 30, 0, 180, r), Direction.NORTH, tick++);
+        assertFalse(t.isOverTop());
+        assertArrayEquals(new double[]{0, 0, -150}, o, 1e-6);
+    }
+
+    @Test
+    public void gyroscopeKeepsItsReadingAfterAReload() {
+        Quaterniond over = turned(Direction.WEST, -70, 0, 140, 10);
+        AttitudeTracker loaded = new AttitudeTracker();
+        loaded.setOverTop(true);
+        double[] o = track(loaded, over, Direction.WEST, 5000);
+        assertAngle(140, o[0], 1e-6, "pitch");
+        assertAngle(10, o[1], 1e-6, "roll");
+        assertAngle(-70, o[2], 1e-6, "yaw");
+    }
+
+    @Test
+    public void gyroscopeReadingAlwaysDescribesTheRealAttitude() {
+        Random rnd = new Random(7);
+        AttitudeTracker t = new AttitudeTracker();
+        Quaterniond q = new Quaterniond();
+        for (int i = 0; i < 20000; i++) {
+            q.mul(new Quaterniond().rotateXYZ(rnd.nextGaussian() * 0.05, rnd.nextGaussian() * 0.05, rnd.nextGaussian() * 0.05)).normalize();
+            double[] o = track(t, q, Direction.NORTH, i);
+            double[] again = track(t, q, Direction.NORTH, i);
+            assertArrayEquals(o, again, 1e-9, "reading twice in a tick changes nothing");
+            double[] nose = AngleMath.rotate(new double[]{q.x, q.y, q.z, q.w}, 0, 0, -1);
+            double[] shown = AngleMath.direction(o[2], o[0]);
+            double dot = nose[0] * shown[0] + nose[1] * shown[1] + nose[2] * shown[2];
+            double vertical = Math.toDegrees(Math.acos(Math.min(1, Math.abs(nose[1]))));
+            double off = Math.toDegrees(Math.acos(Math.min(1, dot)));
+            assertTrue(off <= (vertical < AttitudeTracker.BLEND_CONE ? AttitudeTracker.BLEND_CONE : 0.01), "nose is off by " + off + " at " + vertical + " from vertical");
         }
     }
 

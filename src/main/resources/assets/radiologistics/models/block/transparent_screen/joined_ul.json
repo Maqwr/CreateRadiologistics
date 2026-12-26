@@ -1,0 +1,84 @@
+{
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "frame": "radiologistics:block/transparent_screen_frame",
+    "base": "radiologistics:block/transparent_screen_base",
+    "rl_socket": "radiologistics:block/transparent_screen_base",
+    "particle": "radiologistics:block/transparent_screen_base"
+  },
+  "elements": [
+    {
+      "name": "glass",
+      "from": [0, 2, 7],
+      "to": [16, 16, 9],
+      "faces": {
+        "north": {
+          "uv": [4, 8, 8, 11.5],
+          "texture": "#frame"
+        },
+        "south": {
+          "uv": [4, 4, 8, 7.5],
+          "texture": "#frame"
+        },
+        "east": {
+          "uv": [9, 0, 10, 7],
+          "texture": "#base"
+        }
+      }
+    },
+    {
+      "name": "stand",
+      "from": [0, 0, 6],
+      "to": [16, 2, 10],
+      "faces": {
+        "north": {
+          "uv": [0, 6, 8, 7],
+          "texture": "#base"
+        },
+        "south": {
+          "uv": [0, 3, 8, 4],
+          "texture": "#base"
+        },
+        "up": {
+          "uv": [0, 4, 8, 6],
+          "texture": "#base"
+        },
+        "down": {
+          "uv": [0, 4, 8, 6],
+          "texture": "#base"
+        },
+        "east": {
+          "uv": [12, 0, 14, 1],
+          "texture": "#base"
+        }
+      }
+    },
+    {
+      "name": "port_socket",
+      "from": [12, 0, 10],
+      "to": [15, 2, 10.5],
+      "faces": {
+        "south": {
+          "uv": [12, 3, 13.5, 4],
+          "texture": "#rl_socket"
+        },
+        "up": {
+          "uv": [12, 4.5, 13.5, 4.75],
+          "texture": "#rl_socket"
+        },
+        "down": {
+          "uv": [12, 5, 13.5, 5.25],
+          "texture": "#rl_socket"
+        },
+        "east": {
+          "uv": [14, 3, 14.25, 4],
+          "texture": "#rl_socket"
+        },
+        "west": {
+          "uv": [14, 3, 14.25, 4],
+          "texture": "#rl_socket"
+        }
+      }
+    }
+  ]
+}

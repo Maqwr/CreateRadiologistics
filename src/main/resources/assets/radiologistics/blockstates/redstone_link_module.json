@@ -1,16 +1,400 @@
 {
-  "variants": {
-    "active=false,facing=down": { "model": "radiologistics:block/redstone_link_module", "x": 180 },
-    "active=false,facing=up": { "model": "radiologistics:block/redstone_link_module" },
-    "active=false,facing=north": { "model": "radiologistics:block/redstone_link_module", "x": 90 },
-    "active=false,facing=south": { "model": "radiologistics:block/redstone_link_module", "x": 90, "y": 180 },
-    "active=false,facing=east": { "model": "radiologistics:block/redstone_link_module", "x": 90, "y": 90 },
-    "active=false,facing=west": { "model": "radiologistics:block/redstone_link_module", "x": 90, "y": 270 },
-    "active=true,facing=down": { "model": "radiologistics:block/redstone_link_module_on", "x": 180 },
-    "active=true,facing=up": { "model": "radiologistics:block/redstone_link_module_on" },
-    "active=true,facing=north": { "model": "radiologistics:block/redstone_link_module_on", "x": 90 },
-    "active=true,facing=south": { "model": "radiologistics:block/redstone_link_module_on", "x": 90, "y": 180 },
-    "active=true,facing=east": { "model": "radiologistics:block/redstone_link_module_on", "x": 90, "y": 90 },
-    "active=true,facing=west": { "model": "radiologistics:block/redstone_link_module_on", "x": 90, "y": 270 }
-  }
+  "multipart": [
+    {
+      "when": {
+        "active": "false",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "radiologistics:block/redstone_link_module",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "active": "false",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "radiologistics:block/redstone_link_module"
+      }
+    },
+    {
+      "when": {
+        "active": "false",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "radiologistics:block/redstone_link_module",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "active": "false",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "radiologistics:block/redstone_link_module",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "active": "false",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "radiologistics:block/redstone_link_module",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "active": "false",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "radiologistics:block/redstone_link_module",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "active": "true",
+        "facing": "down"
+      },
+      "apply": {
+        "model": "radiologistics:block/redstone_link_module_on",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "active": "true",
+        "facing": "up"
+      },
+      "apply": {
+        "model": "radiologistics:block/redstone_link_module_on"
+      }
+    },
+    {
+      "when": {
+        "active": "true",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "radiologistics:block/redstone_link_module_on",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "active": "true",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "radiologistics:block/redstone_link_module_on",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "active": "true",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "radiologistics:block/redstone_link_module_on",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "active": "true",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "radiologistics:block/redstone_link_module_on",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "active": "false",
+        "facing": "down",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "active": "false",
+        "facing": "up",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab"
+      }
+    },
+    {
+      "when": {
+        "active": "false",
+        "facing": "north",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "active": "false",
+        "facing": "south",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "active": "false",
+        "facing": "east",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "active": "false",
+        "facing": "west",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "active": "true",
+        "facing": "down",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "active": "true",
+        "facing": "up",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab"
+      }
+    },
+    {
+      "when": {
+        "active": "true",
+        "facing": "north",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "active": "true",
+        "facing": "south",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "active": "true",
+        "facing": "east",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "active": "true",
+        "facing": "west",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "active": "false",
+        "facing": "down",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab_glass",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "active": "false",
+        "facing": "up",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab_glass"
+      }
+    },
+    {
+      "when": {
+        "active": "false",
+        "facing": "north",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab_glass",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "active": "false",
+        "facing": "south",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab_glass",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "active": "false",
+        "facing": "east",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab_glass",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "active": "false",
+        "facing": "west",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab_glass",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "active": "true",
+        "facing": "down",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab_glass",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "active": "true",
+        "facing": "up",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab_glass"
+      }
+    },
+    {
+      "when": {
+        "active": "true",
+        "facing": "north",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab_glass",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "active": "true",
+        "facing": "south",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab_glass",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "active": "true",
+        "facing": "east",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab_glass",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "active": "true",
+        "facing": "west",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab_glass",
+        "x": 90,
+        "y": 270
+      }
+    }
+  ]
 }

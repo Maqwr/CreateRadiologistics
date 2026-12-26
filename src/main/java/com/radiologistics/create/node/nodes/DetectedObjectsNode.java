@@ -21,7 +21,7 @@ public class DetectedObjectsNode extends AlgoNode {
 
     @Override
     public List<String> getInputPorts() {
-        return List.of("index");
+        return List.of("index", "name");
     }
 
     @Override
@@ -45,11 +45,17 @@ public class DetectedObjectsNode extends AlgoNode {
         if (indexObj instanceof Number num) {
             index = num.intValue();
         }
+        Object filterObj = inputValues.get("name");
+        String filter = filterObj == null ? "" : String.valueOf(filterObj);
 
         if (context.getLevel() != null && context.getLevel().isClientSide()) {
             if (context.getComputer() != null) {
-                if (outputPort.equals("count")) return (double) context.getComputer().getCachedTracksCount();
                 List<com.radiologistics.create.compat.RadarIntegration.TargetInfo> targets = context.getComputer().getCachedTargets();
+                if (outputPort.equals("count")) {
+                    if (filter.isBlank()) return (double) context.getComputer().getCachedTracksCount();
+                    return (double) com.radiologistics.create.compat.RadarIntegration.filterByName(targets, filter).size();
+                }
+                targets = com.radiologistics.create.compat.RadarIntegration.filterByName(targets, filter);
                 if (index >= 0 && index < targets.size()) {
                     com.radiologistics.create.compat.RadarIntegration.TargetInfo info = targets.get(index);
                     if (outputPort.equals("x")) return info.x();
@@ -68,9 +74,11 @@ public class DetectedObjectsNode extends AlgoNode {
                 BlockEntity be = com.radiologistics.create.block.MainComputerBlockEntity.resolveBlockEntity(context.getLevel(), pos);
                 if (net.neoforged.fml.ModList.get().isLoaded("create_radar")) {
                     if (outputPort.equals("count")) {
-                        return (double) com.radiologistics.create.compat.RadarIntegration.getTracksCount(be);
+                        if (filter.isBlank()) return (double) com.radiologistics.create.compat.RadarIntegration.getTracksCount(be);
+                        return (double) com.radiologistics.create.compat.RadarIntegration.filterByName(
+                            com.radiologistics.create.compat.RadarIntegration.getDetectedTargets(be), filter).size();
                     }
-                    Object target = getRadarTargetAtIndex(be, index, outputPort);
+                    Object target = getRadarTargetAtIndex(be, index, filter, outputPort);
                     if (target != null) {
                         return target;
                     }
@@ -83,9 +91,15 @@ public class DetectedObjectsNode extends AlgoNode {
         return 0.0;
     }
 
-    private Object getRadarTargetAtIndex(BlockEntity be, int index, String outputPort) {
-        com.radiologistics.create.compat.RadarIntegration.TargetInfo info =
-            com.radiologistics.create.compat.RadarIntegration.getTargetInfoAtIndex(be, index);
+    private Object getRadarTargetAtIndex(BlockEntity be, int index, String filter, String outputPort) {
+        com.radiologistics.create.compat.RadarIntegration.TargetInfo info = null;
+        if (filter.isBlank()) {
+            info = com.radiologistics.create.compat.RadarIntegration.getTargetInfoAtIndex(be, index);
+        } else {
+            List<com.radiologistics.create.compat.RadarIntegration.TargetInfo> matches = com.radiologistics.create.compat.RadarIntegration.filterByName(
+                com.radiologistics.create.compat.RadarIntegration.getDetectedTargets(be), filter);
+            if (index >= 0 && index < matches.size()) info = matches.get(index);
+        }
         if (info != null) {
             if (outputPort.equals("x")) return info.x();
             if (outputPort.equals("y")) return info.y();

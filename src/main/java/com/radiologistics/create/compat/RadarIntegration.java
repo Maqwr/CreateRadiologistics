@@ -259,6 +259,11 @@ public class RadarIntegration {
         String typeStr = track.entityType();
         if (typeStr == null) return "";
 
+        if (isShipType(typeStr)) {
+            String shipName = be == null ? null : SableIntegrationHelper.getSubLevelName(be.getLevel(), track.position(), track.id());
+            return shipName != null ? shipName : prettyTypeName(typeStr);
+        }
+
         if (typeStr.equals("minecraft:player") || typeStr.equals("player")) {
             try {
                 java.util.UUID uuid = java.util.UUID.fromString(track.id());
@@ -272,6 +277,29 @@ public class RadarIntegration {
             return "Player";
         }
 
+        return prettyTypeName(typeStr);
+    }
+
+    public static boolean isShipType(String typeStr) {
+        return typeStr != null && typeStr.equalsIgnoreCase("sable:ship");
+    }
+
+    public static boolean matchesName(String contactName, String filter) {
+        if (filter == null || filter.isBlank()) return true;
+        return contactName != null && contactName.strip().equalsIgnoreCase(filter.strip());
+    }
+
+    public static List<TargetInfo> filterByName(List<TargetInfo> targets, String filter) {
+        if (filter == null || filter.isBlank()) return targets;
+        List<TargetInfo> results = new ArrayList<>();
+        for (TargetInfo info : targets) {
+            if (info != null && matchesName(info.name(), filter)) results.add(info);
+        }
+        return results;
+    }
+
+    public static String prettyTypeName(String typeStr) {
+        if (typeStr == null) return "";
         String name = typeStr;
         if (name.contains(":")) {
             name = name.substring(name.indexOf(":") + 1);

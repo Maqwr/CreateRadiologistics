@@ -10,6 +10,24 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public class PacketHandler {
 
     public static class Server {
+        public static void handleLinkRequest(final LinkRequestPacket payload, final IPayloadContext context) {
+            context.enqueueWork(() -> {
+                if (context.player() != null) {
+                    com.radiologistics.create.link.LinkRequests.handle(context.player(),
+                        payload.offhand() ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND,
+                        payload.from(), payload.to(), payload.mounts());
+                }
+            });
+        }
+
+        public static void handleCableCut(final CableCutPacket payload, final IPayloadContext context) {
+            context.enqueueWork(() -> {
+                if (context.player() != null) {
+                    com.radiologistics.create.link.LinkRequests.cut(context.player(), payload.computer(), payload.module());
+                }
+            });
+        }
+
         public static void handleSaveComputerGraph(final SaveComputerGraphPacket payload, final IPayloadContext context) {
             context.enqueueWork(() -> {
                 if (context.player() != null) {
@@ -128,6 +146,15 @@ public class PacketHandler {
                     new Class<?>[]{BlockPos.class, boolean.class, String.class, String.class, double.class, double.class, double.class},
                     new Object[]{payload.pos(), payload.play(), payload.typeStr(), payload.data(), payload.volume(), payload.pitch(), payload.seekSeconds()}
                 );
+            });
+        }
+
+        public static void handleLinkActivity(final LinkActivityPacket payload, final IPayloadContext context) {
+            context.enqueueWork(() -> {
+                net.minecraft.world.level.Level level = context.player().level();
+                if (level.getBlockEntity(payload.computerPos()) instanceof com.radiologistics.create.block.MainComputerBlockEntity computer) {
+                    computer.markLinkActivity(payload.modules(), level.getGameTime());
+                }
             });
         }
 

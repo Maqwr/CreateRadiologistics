@@ -1,0 +1,24 @@
+{links:[{fromNode:"sensor",fromPort:"value",toNode:"check",toPort:"seen"},{fromNode:"guests",fromPort:"value",toNode:"check",toPort:"guests"},{fromNode:"ignore",fromPort:"value",toNode:"check",toPort:"ignore"},{fromNode:"check",fromPort:"door",toNode:"door",toPort:"power"},{fromNode:"check",fromPort:"speech",toNode:"voice",toPort:"text"},{fromNode:"check",fromPort:"someone",toNode:"speaker",toPort:"event"},{fromNode:"voice",fromPort:"stream",toNode:"speaker",toPort:"stream"},{fromNode:"check",fromPort:"who",toNode:"card",toPort:"who"},{fromNode:"check",fromPort:"status",toNode:"card",toPort:"status"},{fromNode:"card",fromPort:"gizmos",toNode:"card_screen",toPort:"gizmos"}],nodes:[{defaultPortValues:{pitch:"1.0",volume:"1.0"},id:"voice",label:"Speech",properties:{},type:"text_speak",x:720.0d,y:177.33333333333331d},{defaultPortValues:{},id:"door",label:"Door power (pick the side)",properties:{powerLevel:0,side:"west"},type:"redstone_output",x:720.0d,y:86.33333333333333d},{defaultPortValues:{},id:"card_screen",label:"Screen 0",properties:{screenIndex:0},type:"screen",x:960.0d,y:296.3333333333333d},{defaultPortValues:{loop:"false"},id:"speaker",label:"Audio Module, once per visitor",properties:{},type:"audio_play",x:960.0d,y:123.08333333333331d},{defaultPortValues:{},id:"about",properties:{comment:"Greeter: the Smart Optical Sensor watches the doorway and tells this computer who stands there. Guests get the door and a spoken welcome from the Audio Module, everyone else hears that access is denied. Screen 0 shows the visitor."},type:"comment",x:-240.0d,y:0.0d},{defaultPortValues:{},id:"guests",label:"Guest list",properties:{text:"Steve, Alex"},type:"text",x:240.0d,y:91.0d},{defaultPortValues:{},id:"ignore",label:"Name to ignore",properties:{text:""},type:"text",x:240.0d,y:175.0d},{defaultPortValues:{},id:"sensor",label:"Optical sensor (display link 0)",properties:{lastText:"",linkIndex:0},type:"display_link",x:240.0d,y:0.0d},{defaultPortValues:{},id:"check",label:"Who is it, a guest?",properties:{codeScript:"who = trim(part(seen, ';', 0));
+someone = len(who) > 0 && lower(who) != lower(trim(ignore));
+string list = ',' + lower(replace(guests, ' ', '')) + ',';
+known = someone && contains(list, ',' + lower(who) + ',');
+door = 0;
+if (known) { door = 15; }
+speech = '';
+status = 'WAITING';
+if (someone) {
+    speech = 'Access denied';
+    status = 'DENIED';
+}
+if (known) {
+    speech = 'Welcome home, ' + who;
+    status = 'WELCOME';
+}
+",inputs:["seen","guests","ignore"],outputs:["who","someone","known","door","speech","status"]},type:"custom",x:480.0d,y:54.83333333333333d},{defaultPortValues:{},id:"card",label:"Visitor card",properties:{codeScript:"string color = '#A0A0A0';
+if (status == 'WELCOME') { color = '#60FF80'; }
+if (status == 'DENIED') { color = '#FF5050'; }
+gizmos = '[{\"type\":\"2d\",\"shape\":\"rect\",\"x\":50,\"y\":50,\"w\":100,\"h\":100,\"color\":\"#C0101010\",\"layer\":-1},'
+    + '{\"type\":\"2d\",\"shape\":\"rect\",\"x\":50,\"y\":76,\"w\":90,\"h\":16,\"color\":\"' + color + '\"},'
+    + '{\"type\":\"2d\",\"shape\":\"text\",\"x\":50,\"y\":76,\"text\":\"' + status + '\",\"color\":\"#000000\",\"scale\":0.7},'
+    + '{\"type\":\"2d\",\"shape\":\"text\",\"x\":50,\"y\":36,\"text\":\"' + who + '\",\"color\":\"#FFFFFF\",\"scale\":0.7}]';
+",inputs:["who","status"],outputs:["gizmos"]},type:"custom",x:720.0d,y:289.3333333333333d},{defaultPortValues:{},id:"hardware",properties:{comment:"Write guest names in 'guests', separated by commas. 'ignore' is the block the sensor sees when the doorway is empty (for example Stone Bricks); leave it empty if it sees nothing. The computer powers the door from its west side; pick another side on the door node."},type:"comment",x:-240.0d,y:195.0d}],variables:[]}

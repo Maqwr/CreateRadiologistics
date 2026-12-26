@@ -321,6 +321,26 @@ public class ExpressionEvaluator {
                 case "upper" -> formatValue(first).toUpperCase(Locale.ROOT);
                 case "lower" -> formatValue(first).toLowerCase(Locale.ROOT);
                 case "trim" -> formatValue(first).trim();
+                case "contains" -> {
+                    String part = args.size() > 1 ? formatValue(args.get(1)).toLowerCase(Locale.ROOT) : "";
+                    yield formatValue(first).toLowerCase(Locale.ROOT).contains(part) ? 1.0 : 0.0;
+                }
+                case "part" -> {
+                    String separator = args.size() > 1 ? formatValue(args.get(1)) : ",";
+                    String[] parts = separator.isEmpty() ? new String[]{formatValue(first)}
+                            : formatValue(first).split(java.util.regex.Pattern.quote(separator), -1);
+                    int index = args.size() > 2 ? (int) toDouble(args.get(2)) : 0;
+                    yield index >= 0 && index < parts.length ? parts[index].trim() : "";
+                }
+                case "replace" -> {
+                    String from = args.size() > 1 ? formatValue(args.get(1)) : "";
+                    String to = args.size() > 2 ? formatValue(args.get(2)) : "";
+                    yield from.isEmpty() ? formatValue(first) : formatValue(first).replace(from, to);
+                }
+                case "fixed" -> {
+                    int digits = (int) Math.max(0, Math.min(6, args.size() > 1 ? toDouble(args.get(1)) : 0));
+                    yield String.format(Locale.US, "%." + digits + "f", firstNum);
+                }
                 default -> 0.0;
             };
         }

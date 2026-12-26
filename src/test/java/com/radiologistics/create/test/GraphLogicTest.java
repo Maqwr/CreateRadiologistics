@@ -703,7 +703,7 @@ public class GraphLogicTest {
     public void testHelmetAudiosetNode() {
         com.radiologistics.create.node.nodes.HelmetAudiosetNode node = new com.radiologistics.create.node.nodes.HelmetAudiosetNode("helmet_audio_1", 0, 0);
         assertEquals("helmet_audioset", node.getType());
-        assertEquals(List.of("event", "stream"), node.getInputPorts());
+        assertEquals(List.of("event", "stream", "loop"), node.getInputPorts());
         assertEquals(List.of("current_time", "end_time"), node.getOutputPorts());
 
         com.radiologistics.create.node.AlgoNode created = com.radiologistics.create.node.AlgoNode.createNode("helmet_audioset", "ha", 10, 20);
@@ -1289,6 +1289,7 @@ public class GraphLogicTest {
         java.nio.file.Files.walk(srcDir.toPath()).filter(p -> p.toString().endsWith(".java")).forEach(path -> {
             String strPath = path.toString().replace('\\', '/');
             if (strPath.contains("/gui/") ||
+                strPath.contains("/ponder/") ||
                 strPath.contains("ClientRegistrationHandler.java") ||
                 strPath.contains("ClientOnlyHandler.java") ||
                 strPath.contains("ClientAudioPlayer.java") ||

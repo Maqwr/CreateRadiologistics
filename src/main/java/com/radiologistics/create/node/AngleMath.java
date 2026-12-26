@@ -179,6 +179,29 @@ public final class AngleMath {
         return new double[]{clampPitch(pitch), wrap180(roll), wrap180(yaw)};
     }
 
+    public static double[] attitude(double qx, double qy, double qz, double qw, double forwardX, double forwardZ, double yawDeg) {
+        double[] q = normalizeQuaternion(qx, qy, qz, qw);
+        double fLen = Math.hypot(forwardX, forwardZ);
+        double fx0 = fLen < EPS ? 0.0 : forwardX / fLen;
+        double fz0 = fLen < EPS ? -1.0 : forwardZ / fLen;
+
+        double[] f = rotate(q, fx0, 0.0, fz0);
+        double[] u = rotate(q, 0.0, 1.0, 0.0);
+        double[] r = rotate(q, -fz0, 0.0, fx0);
+
+        double sy = Math.sin(Math.toRadians(yawDeg));
+        double cy = Math.cos(Math.toRadians(yawDeg));
+        double pitch = Math.atan2(f[1], f[0] * sy - f[2] * cy);
+        double sp = Math.sin(pitch);
+        double cp = Math.cos(pitch);
+        double uRight = u[0] * cy + u[2] * sy;
+        double rRight = r[0] * cy + r[2] * sy;
+        double uUp = -sp * sy * u[0] + cp * u[1] + sp * cy * u[2];
+        double rUp = -sp * sy * r[0] + cp * r[1] + sp * cy * r[2];
+        double roll = Math.atan2(uRight - rUp, uUp + rRight);
+        return new double[]{wrap180(Math.toDegrees(pitch)), wrap180(Math.toDegrees(roll)), wrap180(yawDeg)};
+    }
+
     public static double[] relativeToBody(double qx, double qy, double qz, double qw, double forwardX, double forwardZ,
                                           double dx, double dy, double dz) {
         if (!Double.isFinite(dx) || !Double.isFinite(dy) || !Double.isFinite(dz)) {

@@ -76,11 +76,24 @@ public class ModBlocks {
             .requiresCorrectToolForDrops()
             .noOcclusion()));
 
+    public static final DeferredBlock<Block> SERVO_MOTOR_COG = BLOCKS.register("servo_motor_cog",
+        () -> new com.radiologistics.create.block.ServoMotorCogBlock(BlockBehaviour.Properties.of()
+            .strength(3.0f)
+            .requiresCorrectToolForDrops()
+            .noOcclusion()));
+
     public static final DeferredBlock<Block> SMART_OPTICAL_SENSOR = BLOCKS.register("smart_optical_sensor",
         () -> new com.radiologistics.create.block.SmartOpticalSensorBlock(BlockBehaviour.Properties.of()
             .strength(3.0f)
             .requiresCorrectToolForDrops()
             .noOcclusion()));
+
+    public static final DeferredBlock<Block> CABLE_MOUNT = BLOCKS.register("cable_mount",
+        () -> new com.radiologistics.create.block.CableMountBlock(BlockBehaviour.Properties.of()
+            .strength(1.0f)
+            .sound(net.minecraft.world.level.block.SoundType.COPPER)
+            .noOcclusion()
+            .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
 
     public static final DeferredBlock<Block> SERVO_BEARING = BLOCKS.register("servo_bearing",
         com.radiologistics.create.compat.SimulatedCompat::createServoBearingBlock);

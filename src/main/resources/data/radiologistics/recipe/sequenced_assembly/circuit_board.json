@@ -1,0 +1,62 @@
+{
+  "type": "create:sequenced_assembly",
+  "ingredient": {
+    "tag": "c:plates/signal_alloy"
+  },
+  "loops": 2,
+  "results": [
+    {
+      "id": "radiologistics:circuit_board"
+    }
+  ],
+  "sequence": [
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "radiologistics:incomplete_circuit_board"
+        },
+        {
+          "tag": "c:nuggets/zinc"
+        }
+      ],
+      "results": [
+        {
+          "id": "radiologistics:incomplete_circuit_board"
+        }
+      ]
+    },
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "radiologistics:incomplete_circuit_board"
+        },
+        {
+          "tag": "c:dusts/redstone"
+        }
+      ],
+      "results": [
+        {
+          "id": "radiologistics:incomplete_circuit_board"
+        }
+      ]
+    },
+    {
+      "type": "create:pressing",
+      "ingredients": [
+        {
+          "item": "radiologistics:incomplete_circuit_board"
+        }
+      ],
+      "results": [
+        {
+          "id": "radiologistics:incomplete_circuit_board"
+        }
+      ]
+    }
+  ],
+  "transitional_item": {
+    "id": "radiologistics:incomplete_circuit_board"
+  }
+}

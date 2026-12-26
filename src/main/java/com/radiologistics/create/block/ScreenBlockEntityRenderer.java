@@ -11,11 +11,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import com.radiologistics.create.gui.HelmetOverlayRenderer;
+import com.radiologistics.create.link.ScreenGroups;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 
 public class ScreenBlockEntityRenderer implements BlockEntityRenderer<ScreenBlockEntity> {
@@ -49,41 +49,12 @@ public class ScreenBlockEntityRenderer implements BlockEntityRenderer<ScreenBloc
         this.font = context.getFont();
     }
 
-    private java.util.Set<BlockPos> findConnectedScreens(net.minecraft.world.level.Level level, BlockPos startPos, net.minecraft.core.Direction facing) {
-        java.util.Set<BlockPos> visited = new java.util.HashSet<>();
-        java.util.Queue<BlockPos> queue = new java.util.LinkedList<>();
-        queue.add(startPos);
-        visited.add(startPos);
-
-        while (!queue.isEmpty()) {
-            BlockPos curr = queue.poll();
-            java.util.List<BlockPos> neighbors = new java.util.ArrayList<>();
-            neighbors.add(curr.above());
-            neighbors.add(curr.below());
-            if (facing == net.minecraft.core.Direction.NORTH || facing == net.minecraft.core.Direction.SOUTH) {
-                neighbors.add(curr.east());
-                neighbors.add(curr.west());
-            } else {
-                neighbors.add(curr.south());
-                neighbors.add(curr.north());
-            }
-
-            for (BlockPos neighbor : neighbors) {
-                if (!visited.contains(neighbor)) {
-                    net.minecraft.world.level.block.state.BlockState nState = level.getBlockState(neighbor);
-                    if (nState.getBlock() instanceof ScreenBlock) {
-                        net.minecraft.core.Direction nFacing = nState.hasProperty(ScreenBlock.FACING)
-                                ? nState.getValue(ScreenBlock.FACING)
-                                : net.minecraft.core.Direction.NORTH;
-                        if (nFacing == facing) {
-                            visited.add(neighbor);
-                            queue.add(neighbor);
-                        }
-                    }
-                }
-            }
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox(ScreenBlockEntity blockEntity) {
+        if (blockEntity.getLevel() == null || !ScreenGroups.isMain(blockEntity.getBlockState())) {
+            return new net.minecraft.world.phys.AABB(blockEntity.getBlockPos());
         }
-        return visited;
+        return ScreenGroups.bounds(blockEntity.getLevel(), blockEntity.getBlockPos());
     }
 
     @Override
@@ -98,62 +69,13 @@ public class ScreenBlockEntityRenderer implements BlockEntityRenderer<ScreenBloc
                 ? state.getValue(ScreenBlock.FACING)
                 : net.minecraft.core.Direction.NORTH;
 
-        java.util.Set<BlockPos> connected = findConnectedScreens(blockEntity.getLevel(), blockEntity.getBlockPos(), facing);
-
-        BlockPos masterPos = null;
-        int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE;
-        int minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
-        int minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE;
-
-        for (BlockPos pos : connected) {
-            if (pos.getX() < minX) minX = pos.getX();
-            if (pos.getX() > maxX) maxX = pos.getX();
-            if (pos.getY() < minY) minY = pos.getY();
-            if (pos.getY() > maxY) maxY = pos.getY();
-            if (pos.getZ() < minZ) minZ = pos.getZ();
-            if (pos.getZ() > maxZ) maxZ = pos.getZ();
-        }
-
-        if (facing == net.minecraft.core.Direction.NORTH || facing == net.minecraft.core.Direction.SOUTH) {
-            for (BlockPos pos : connected) {
-                if (pos.getX() == minX && pos.getY() == minY) {
-                    masterPos = pos;
-                    break;
-                }
-            }
-        } else {
-            for (BlockPos pos : connected) {
-                if (pos.getZ() == minZ && pos.getY() == minY) {
-                    masterPos = pos;
-                    break;
-                }
-            }
-        }
-
-        if (masterPos == null || !blockEntity.getBlockPos().equals(masterPos)) {
+        if (blockEntity.getLevel() == null || !ScreenGroups.isMain(state)) {
             return;
         }
-
-        int width = (facing == net.minecraft.core.Direction.NORTH || facing == net.minecraft.core.Direction.SOUTH)
-                ? (maxX - minX + 1)
-                : (maxZ - minZ + 1);
-        int height = (maxY - minY + 1);
-
         String json = blockEntity.getGizmosJson();
-        if (json == null || json.equals("[]") || json.isBlank()) {
-            for (BlockPos pos : connected) {
-                net.minecraft.world.level.block.entity.BlockEntity be = BaseModuleBlock.resolveBlockEntity(blockEntity.getLevel(), pos);
-                if (be instanceof ScreenBlockEntity sbe) {
-                    String sJson = sbe.getGizmosJson();
-                    if (sJson != null && !sJson.equals("[]") && !sJson.isBlank()) {
-                        json = sJson;
-                        break;
-                    }
-                }
-            }
-        }
-
         if (json == null || json.equals("[]") || json.isBlank()) return;
+        int width = ScreenGroups.width(blockEntity.getLevel(), blockEntity.getBlockPos());
+        int height = ScreenGroups.height(blockEntity.getLevel(), blockEntity.getBlockPos());
 
         try {
             JsonElement root = JsonParser.parseString(json);
@@ -161,39 +83,18 @@ public class ScreenBlockEntityRenderer implements BlockEntityRenderer<ScreenBloc
             JsonArray arr = root.getAsJsonArray();
             if (arr.isEmpty()) return;
 
-            double diffX, diffY, diffZ;
-            if (facing == net.minecraft.core.Direction.NORTH || facing == net.minecraft.core.Direction.SOUTH) {
-                diffX = width * 0.5;
-                diffY = height * 0.5;
-                diffZ = 0.5;
-            } else {
-                diffX = 0.5;
-                diffY = height * 0.5;
-                diffZ = width * 0.5;
-            }
-
-            double centerX = masterPos.getX() + diffX;
-            double centerY = masterPos.getY() + diffY;
-            double centerZ = masterPos.getZ() + diffZ;
-            Vec3 sCenter = new Vec3(centerX, centerY, centerZ);
-
-            Vec3 normal = Vec3.ZERO;
-            switch (facing) {
-                case NORTH -> normal = new Vec3(0, 0, -1);
-                case SOUTH -> normal = new Vec3(0, 0, 1);
-                case WEST  -> normal = new Vec3(-1, 0, 0);
-                case EAST  -> normal = new Vec3(1, 0, 0);
-                default    -> {}
-            }
-
-            Minecraft mc = Minecraft.getInstance();
-            Vec3 camPos = mc.gameRenderer.getMainCamera().getPosition();
-            double dScreen = camPos.subtract(sCenter).dot(normal);
-
             MultiBufferSource.BufferSource buffer = bufferSource instanceof MultiBufferSource.BufferSource bs
                     ? bs : Minecraft.getInstance().renderBuffers().bufferSource();
 
-            renderFace(arr, poseStack, buffer, facing, false, blockEntity, 0xF000F0, width, height);
+            net.minecraft.core.Direction left = ScreenGroups.right(state).getOpposite();
+            int back = left.getAxisDirection() == net.minecraft.core.Direction.AxisDirection.NEGATIVE ? width - 1 : 0;
+            poseStack.pushPose();
+            try {
+                poseStack.translate(left.getStepX() * back, 0.0, left.getStepZ() * back);
+                renderFace(arr, poseStack, buffer, facing, false, blockEntity, 0xF000F0, width, height);
+            } finally {
+                poseStack.popPose();
+            }
 
         } catch (Exception e) {
             com.radiologistics.create.Radiologistics.LOGGER.error("Error rendering screen block entity", e);

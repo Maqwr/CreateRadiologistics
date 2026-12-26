@@ -24,6 +24,9 @@ public class RadiologisticsMixinPlugin implements IMixinConfigPlugin {
                 || mixinClassName.endsWith("SimAssemblyContraptionMixin")) {
             return isModPresent("simulated", targetClassName);
         }
+        if (mixinClassName.endsWith("SubLevelAssemblyHelperMixin")) {
+            return isModPresent("sable", targetClassName);
+        }
         if (mixinClassName.endsWith("WeaponFiringControlMixin")
                 || mixinClassName.endsWith("NetworkFiltererBlockEntityMixin")) {
             return isModPresent("create_radar", targetClassName);

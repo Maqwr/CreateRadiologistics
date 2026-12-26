@@ -33,7 +33,7 @@ public class MainComputerBlock extends Block implements EntityBlock, com.simibub
     );
     public MainComputerBlock(Properties properties) {
         super(properties);
-        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.UP));
+        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.UP).setValue(com.radiologistics.create.link.PortSocket.TUBE, false));
     }
 
     @Override
@@ -48,12 +48,7 @@ public class MainComputerBlock extends Block implements EntityBlock, com.simibub
 
     @Override
     protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
-    }
-
-    private static boolean isNetworkFiltererItem(net.minecraft.world.item.Item item) {
-        net.minecraft.resources.ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
-        return id.getNamespace().equals("create_radar") && id.getPath().equals("network_filterer");
+        builder.add(FACING, com.radiologistics.create.link.PortSocket.TUBE);
     }
 
     private static boolean isVistaItem(net.minecraft.world.item.Item item) {
@@ -64,22 +59,6 @@ public class MainComputerBlock extends Block implements EntityBlock, com.simibub
     private static boolean isDisplayLinkItem(net.minecraft.world.item.Item item) {
         net.minecraft.resources.ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
         return id.getNamespace().equals("create") && id.getPath().equals("display_link");
-    }
-
-    private boolean isModuleItem(net.minecraft.world.item.ItemStack stack) {
-        if (stack.isEmpty()) return false;
-        var item = stack.getItem();
-        return item == com.radiologistics.create.registry.ModItems.REDSTONE_LINK_MODULE.get()
-            || item == com.radiologistics.create.registry.ModItems.MEMORY_MODULE.get()
-            || item == com.radiologistics.create.registry.ModItems.GYROSCOPE_SENSOR.get()
-            || item == com.radiologistics.create.registry.ModItems.ANTENNA.get()
-            || item == com.radiologistics.create.registry.ModItems.JAMMER.get()
-            || item == com.radiologistics.create.registry.ModItems.AUDIO_MODULE.get()
-            || item == com.radiologistics.create.registry.ModItems.TRANSPARENT_SCREEN.get()
-            || item == com.radiologistics.create.registry.ModItems.SERVO_MOTOR.get()
-            || item == com.radiologistics.create.registry.ModItems.SERVO_BEARING.get()
-            || isNetworkFiltererItem(item)
-            || isDisplayLinkItem(item);
     }
 
     @Override
@@ -124,17 +103,11 @@ public class MainComputerBlock extends Block implements EntityBlock, com.simibub
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide());
         }
-        if (stack.getItem() == com.radiologistics.create.registry.ModItems.WIRE.get()) {
+        if (stack.getItem() == com.radiologistics.create.registry.ModItems.WIRE.get() || stack.getItem() == com.radiologistics.create.registry.ModItems.TUNING_FORK.get()) {
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
         if (isDisplayLinkItem(stack.getItem()) && stack.has(com.simibubi.create.AllDataComponents.CLICK_TO_LINK_DATA)) {
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
-        }
-        if (isModuleItem(stack)) {
-            if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
-                com.radiologistics.create.network.PlayerLinkManager.setPendingLink(serverPlayer, pos);
-            }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide());
         }
         if (stack.getItem() == com.radiologistics.create.registry.ModItems.PILOT_HELMET.get()) {
             if (!level.isClientSide()) {
@@ -229,7 +202,10 @@ public class MainComputerBlock extends Block implements EntityBlock, com.simibub
         if (!state.is(newState.getBlock())) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof MainComputerBlockEntity computer) {
-                if (!computer.getCassette().isEmpty()) {
+                if (!level.isClientSide() && !isMoving && !com.radiologistics.create.Radiologistics.isServerStopping) {
+                    computer.dropAllCables();
+                }
+                if (!isMoving && !computer.getCassette().isEmpty()) {
                     net.minecraft.world.Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), computer.getCassette());
                 }
                 BlockPos audioPos = computer.getModulePos("audio");

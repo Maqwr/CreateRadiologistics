@@ -82,6 +82,20 @@ public class AudioPlayNode extends AlgoNode {
         }
     }
 
+    static boolean loops(Object value) {
+        if (value instanceof Boolean b) {
+            return b;
+        }
+        if (value instanceof Number n) {
+            return n.doubleValue() != 0.0;
+        }
+        if (value == null) {
+            return true;
+        }
+        String text = String.valueOf(value).trim().toLowerCase(java.util.Locale.ROOT);
+        return !(text.equals("false") || text.equals("0") || text.equals("0.0"));
+    }
+
     public static void recordFinished(BlockPos pos, long gameTime) {
         finishedTicks.put(pos, gameTime);
         PlayingSoundState current = activeSounds.get(pos);
@@ -101,7 +115,7 @@ public class AudioPlayNode extends AlgoNode {
 
     @Override
     public List<String> getInputPorts() {
-        return List.of("event", "stream");
+        return List.of("event", "stream", "loop");
     }
 
     @Override
@@ -307,7 +321,7 @@ public class AudioPlayNode extends AlgoNode {
                         }
                         current = new PlayingSoundState(url, volume, pitch, currentTick);
                         activeSounds.put(targetPos, current);
-                    } else if (current.isFinished()) {
+                    } else if (current.isFinished() && loops(inputValues.get("loop"))) {
                         Long finishTick = finishedTicks.get(targetPos);
                         if (finishTick == null || currentTick > finishTick + 1) {
                             current = new PlayingSoundState(url, volume, pitch, currentTick);
@@ -402,7 +416,7 @@ public class AudioPlayNode extends AlgoNode {
                             }
                             current = new PlayingSoundState(ttsKey, volume, pitch, context.getLevel().getGameTime());
                             activeSounds.put(targetPos, current);
-                        } else if (current.isFinished()) {
+                        } else if (current.isFinished() && loops(inputValues.get("loop"))) {
                             Long finishTick = finishedTicks.get(targetPos);
                             if (finishTick == null || currentTick > finishTick + 1) {
                                 current = new PlayingSoundState(ttsKey, volume, pitch, context.getLevel().getGameTime());

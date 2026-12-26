@@ -2,7 +2,12 @@ package com.radiologistics.create.block;
 
 import com.radiologistics.create.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -24,11 +29,39 @@ public class AntennaBlock extends BaseModuleBlock {
         Block.box(1.0, 4.0, 7.0, 15.0, 16.0, 9.0)
     );
     private static final VoxelShape SEGMENT_SHAPE = Block.box(1.0, 0.0, 7.0, 15.0, 16.0, 9.0);
+    private static final VoxelShape BRANCH_Z_SHAPE = Block.box(1.0, 7.0, 0.0, 15.0, 9.0, 16.0);
+    private static final VoxelShape BRANCH_X_SHAPE = Block.box(0.0, 7.0, 1.0, 16.0, 9.0, 15.0);
     public static final EnumProperty<AntennaSegmentType> TYPE = EnumProperty.create("type", AntennaSegmentType.class);
+    public static final DirectionProperty ORIENT = DirectionProperty.create("orient", d -> d != Direction.DOWN);
+    public static final BooleanProperty STEM = BooleanProperty.create("stem");
 
     public AntennaBlock(Properties properties) {
         super(properties, "antenna");
-        this.registerDefaultState(this.stateDefinition.any().setValue(TYPE, AntennaSegmentType.BASE));
+        this.registerDefaultState(this.stateDefinition.any().setValue(com.radiologistics.create.link.PortSocket.TUBE, false).setValue(TYPE, AntennaSegmentType.BASE).setValue(ORIENT, Direction.UP).setValue(STEM, false));
+    }
+
+    public static boolean isAntenna(BlockState state) {
+        return state.getBlock() instanceof AntennaBlock;
+    }
+
+    public static Direction orientOf(BlockState state) {
+        return state.hasProperty(ORIENT) ? state.getValue(ORIENT) : Direction.UP;
+    }
+
+    public static BlockPos parentOf(BlockGetter level, BlockPos pos, BlockState state) {
+        Direction orient = orientOf(state);
+        BlockPos parent = orient == Direction.UP ? pos.below() : pos.relative(orient.getOpposite());
+        return isAntenna(level.getBlockState(parent)) ? parent : null;
+    }
+
+    public static boolean isChildOf(BlockGetter level, BlockPos child, BlockPos parent) {
+        BlockState state = level.getBlockState(child);
+        if (!isAntenna(state)) {
+            return false;
+        }
+        Direction orient = orientOf(state);
+        BlockPos expected = orient == Direction.UP ? child.below() : child.relative(orient.getOpposite());
+        return expected.equals(parent);
     }
 
     @Override
@@ -38,13 +71,41 @@ public class AntennaBlock extends BaseModuleBlock {
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return updateSegmentType(context.getLevel(), context.getClickedPos(), this.defaultBlockState());
+        Level level = context.getLevel();
+        BlockPos pos = context.getClickedPos();
+        Direction face = context.getClickedFace();
+        Direction orient = Direction.UP;
+        if (!context.replacingClickedOnBlock() && face.getAxis().isHorizontal()
+            && isAntenna(level.getBlockState(pos.relative(face.getOpposite())))) {
+            orient = face;
+        }
+        return updateSegmentType(level, pos, this.defaultBlockState().setValue(ORIENT, orient));
+    }
+
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+        super.onPlace(state, level, pos, oldState, movedByPiston);
+        if (!level.isClientSide() && !oldState.is(this)) {
+            level.scheduleTick(pos, this, 1);
+        }
+    }
+
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        super.tick(state, level, pos, random);
+        if (AntennaBlockEntity.isBranchOverloaded(level, pos)) {
+            level.destroyBlock(pos, true);
+        }
     }
 
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos neighborPos, boolean movedByPiston) {
         super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
         if (!level.isClientSide()) {
+            if (orientOf(state) != Direction.UP && parentOf(level, pos, state) == null) {
+                level.destroyBlock(pos, true);
+                return;
+            }
             BlockState newState = updateSegmentType(level, pos, state);
             if (newState != state) {
                 level.setBlock(pos, newState, 3);
@@ -53,8 +114,20 @@ public class AntennaBlock extends BaseModuleBlock {
     }
 
     private BlockState updateSegmentType(Level level, BlockPos pos, BlockState state) {
-        boolean hasBelow = level.getBlockState(pos.below()).getBlock() instanceof AntennaBlock;
-        boolean hasAbove = level.getBlockState(pos.above()).getBlock() instanceof AntennaBlock;
+        Direction orient = orientOf(state);
+        BlockPos parent = parentOf(level, pos, state);
+        boolean stem = false;
+        if (parent != null) {
+            Direction parentOrient = orientOf(level.getBlockState(parent));
+            stem = orient == Direction.UP ? parentOrient != Direction.UP : parentOrient != orient;
+        }
+        state = state.setValue(STEM, stem);
+        if (orient != Direction.UP) {
+            boolean extended = isChildOf(level, pos.relative(orient), pos);
+            return state.setValue(TYPE, extended ? AntennaSegmentType.MIDDLE : AntennaSegmentType.TOP);
+        }
+        boolean hasBelow = isAntenna(level.getBlockState(pos.below()));
+        boolean hasAbove = isChildOf(level, pos.above(), pos);
 
         AntennaSegmentType type;
         if (!hasBelow) {
@@ -70,12 +143,15 @@ public class AntennaBlock extends BaseModuleBlock {
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @org.jetbrains.annotations.Nullable net.minecraft.world.entity.LivingEntity placer, net.minecraft.world.item.ItemStack stack) {
         if (!level.isClientSide()) {
-            boolean stackedOnAntenna = level.getBlockState(pos.below()).getBlock() instanceof AntennaBlock;
-            if (stackedOnAntenna) {
+            BlockPos parentPos = parentOf(level, pos, state);
+            if (parentPos != null) {
+                if (placer instanceof net.minecraft.world.entity.player.Player player && AntennaBlockEntity.isBranchOverloaded(level, pos)) {
+                    player.displayClientMessage(Component.translatable("message.radiologistics.antenna_branch_overloaded", AntennaBlockEntity.MAX_BRANCH_BLOCKS).withStyle(ChatFormatting.RED), true);
+                }
                 BlockPos targetPos = null;
-                BlockEntity belowBE = level.getBlockEntity(pos.below());
-                if (belowBE instanceof AntennaBlockEntity belowAntenna) {
-                    targetPos = belowAntenna.getComputerPos();
+                BlockEntity parentBE = level.getBlockEntity(parentPos);
+                if (parentBE instanceof AntennaBlockEntity parentAntenna) {
+                    targetPos = parentAntenna.getComputerPos();
                 }
                 BlockEntity be = level.getBlockEntity(pos);
                 if (be instanceof AntennaBlockEntity thisAntenna) {
@@ -87,47 +163,25 @@ public class AntennaBlock extends BaseModuleBlock {
 
             if (placer instanceof net.minecraft.server.level.ServerPlayer player) {
                 BlockPos targetPos = com.radiologistics.create.network.PlayerLinkManager.getPendingLink(player.getUUID());
-                if (targetPos != null) {
-                    net.minecraft.world.phys.Vec3 p1 = com.radiologistics.create.block.MainComputerBlockEntity.getWorldPos(level, pos);
-                    net.minecraft.world.phys.Vec3 p2 = com.radiologistics.create.block.MainComputerBlockEntity.getWorldPos(level, targetPos);
-                    double distSq = p1.distanceToSqr(p2);
-                    if (distSq > 100.0) {
-                        player.displayClientMessage(Component.literal("too far").withStyle(ChatFormatting.RED), true);
-                    } else {
-                        BlockEntity targetBE = level.getBlockEntity(targetPos);
-                        if (targetBE instanceof MainComputerBlockEntity computer) {
-                            boolean success = computer.linkModule("antenna", pos);
-                            if (success) {
-                                BlockEntity be = level.getBlockEntity(pos);
-                                if (be instanceof AntennaBlockEntity thisAntenna) {
-                                    thisAntenna.setComputerPos(targetPos);
-                                    thisAntenna.setChanged();
-                                }
-                                player.displayClientMessage(Component.literal("success").withStyle(ChatFormatting.GREEN), true);
-                                com.radiologistics.create.network.PlayerLinkManager.setPendingLink(player, null);
-                                return;
-                            } else {
-                                player.displayClientMessage(Component.literal("module already connected").withStyle(ChatFormatting.RED), true);
-                            }
-                        } else if (targetBE instanceof RadioTransmitterBlockEntity transmitter) {
-                            transmitter.setLinkedAntennaPos(pos);
-                            BlockEntity be = level.getBlockEntity(pos);
-                            if (be instanceof AntennaBlockEntity thisAntenna) {
-                                thisAntenna.setComputerPos(targetPos);
-                                thisAntenna.setChanged();
-                            }
-                            player.displayClientMessage(Component.literal("success").withStyle(ChatFormatting.GREEN), true);
-                            com.radiologistics.create.network.PlayerLinkManager.setPendingLink(player, null);
-                            return;
-                        } else {
-                            player.displayClientMessage(Component.literal("no transmitter or computer assigned").withStyle(ChatFormatting.RED), true);
-                        }
-                    }
-                } else {
-                    player.displayClientMessage(Component.literal("no transmitter or computer assigned").withStyle(ChatFormatting.RED), true);
+                BlockEntity targetBE = targetPos != null ? resolveBlockEntity(level, targetPos) : null;
+                if (!(targetBE instanceof RadioTransmitterBlockEntity transmitter)) {
+                    player.displayClientMessage(Component.translatable("message.radiologistics.link.placed_unlinked").withStyle(ChatFormatting.GRAY), true);
+                    return;
                 }
+                double distance = MainComputerBlockEntity.getWorldPos(level, pos).distanceTo(MainComputerBlockEntity.getWorldPos(level, targetPos));
+                if (distance > com.radiologistics.create.link.ModuleLink.MAX_RADIO_LENGTH) {
+                    player.displayClientMessage(Component.translatable("message.radiologistics.link.too_long",
+                        String.format(java.util.Locale.ROOT, "%.1f", distance), (int) com.radiologistics.create.link.ModuleLink.MAX_RADIO_LENGTH).withStyle(ChatFormatting.RED), true);
+                    return;
+                }
+                transmitter.setLinkedAntennaPos(pos);
+                if (level.getBlockEntity(pos) instanceof AntennaBlockEntity thisAntenna) {
+                    thisAntenna.setComputerPos(targetPos);
+                    thisAntenna.setChanged();
+                }
+                player.displayClientMessage(Component.literal("success").withStyle(ChatFormatting.GREEN), true);
+                com.radiologistics.create.network.PlayerLinkManager.setPendingLink(player, null);
             }
-            level.destroyBlock(pos, true);
         }
     }
 
@@ -137,7 +191,7 @@ public class AntennaBlock extends BaseModuleBlock {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof AntennaBlockEntity antenna) {
                 BlockPos targetPos = antenna.getComputerPos();
-                if (targetPos != null && !level.isClientSide()) {
+                if (targetPos != null && !isMoving && !level.isClientSide()) {
                     BlockEntity targetBE = level.getBlockEntity(targetPos);
                     if (targetBE instanceof RadioTransmitterBlockEntity transmitter) {
                         if (pos.equals(transmitter.getLinkedAntennaPos())) {
@@ -153,11 +207,15 @@ public class AntennaBlock extends BaseModuleBlock {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
-        builder.add(TYPE);
+        builder.add(TYPE, ORIENT, STEM, com.radiologistics.create.link.PortSocket.TUBE);
     }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        Direction orient = orientOf(state);
+        if (orient != Direction.UP) {
+            return orient.getAxis() == Direction.Axis.Z ? BRANCH_Z_SHAPE : BRANCH_X_SHAPE;
+        }
         if (state.getValue(TYPE) == AntennaSegmentType.BASE) {
             return BASE_SHAPE;
         }

@@ -13,13 +13,16 @@
     "SwivelBearingPlateBlockEntityMixin",
     "SwivelBearingBlockEntityMixin",
     "SimAssemblyContraptionMixin",
+    "SubLevelAssemblyHelperMixin",
     "ToolgunBlueprintCompatMixin"
   ],
 
 
 
   "client": [
-    "ClientConfigsMixin"
+    "ClientConfigsMixin",
+    "CreativeModeTabMixin",
+    "PonderSceneRenderMixin"
   ],
   "injectors": {
     "defaultRequire": 1

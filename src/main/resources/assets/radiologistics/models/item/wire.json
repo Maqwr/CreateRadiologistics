@@ -1,6 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "radiologistics:item/wire"
+    "layer0": "radiologistics:item/wire",
+    "layer1": "radiologistics:item/wire_cable"
   }
 }

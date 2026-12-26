@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "radiologistics:block/cable_mount"
+    },
+    "facing=down": {
+      "model": "radiologistics:block/cable_mount",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "radiologistics:block/cable_mount",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "radiologistics:block/cable_mount",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east": {
+      "model": "radiologistics:block/cable_mount",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west": {
+      "model": "radiologistics:block/cable_mount",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

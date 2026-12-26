@@ -1,0 +1,78 @@
+{
+  "parent": "block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "0": "radiologistics:block/antennamiddletex",
+    "particle": "radiologistics:block/antennamiddletex"
+  },
+  "elements": [
+    {
+      "from": [
+        7,
+        -8,
+        7
+      ],
+      "to": [
+        9,
+        0,
+        9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            1,
+            4.5,
+            3
+          ],
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            4,
+            1,
+            4.5,
+            3
+          ],
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            4,
+            1,
+            4.5,
+            3
+          ],
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            4,
+            1,
+            4.5,
+            3
+          ],
+          "texture": "#0"
+        },
+        "up": {
+          "uv": [
+            4,
+            1,
+            4.5,
+            1.5
+          ],
+          "texture": "#0"
+        },
+        "down": {
+          "uv": [
+            4,
+            1,
+            4.5,
+            1.5
+          ],
+          "texture": "#0"
+        }
+      }
+    }
+  ]
+}

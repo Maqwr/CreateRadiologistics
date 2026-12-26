@@ -16,7 +16,15 @@ public abstract class AlgoNode {
         this.y = y;
     }
 
+    public static final int MAX_LABEL_LENGTH = 40;
+    protected String label = "";
+
     public String getId() { return id; }
+    public String getLabel() { return label; }
+    public void setLabel(String value) {
+        String clean = value == null ? "" : value.replaceAll("\\p{Cntrl}", "");
+        this.label = clean.length() > MAX_LABEL_LENGTH ? clean.substring(0, MAX_LABEL_LENGTH) : clean;
+    }
     public double getX() { return x; }
     public double getY() { return y; }
     public void setPos(double x, double y) { this.x = x; this.y = y; }
@@ -43,6 +51,7 @@ public abstract class AlgoNode {
         tag.putDouble("x", x);
         tag.putDouble("y", y);
         tag.put("properties", saveProperties());
+        if (!label.isBlank()) tag.putString("label", label.strip());
 
         CompoundTag defaultsTag = new CompoundTag();
         for (Map.Entry<String, String> entry : defaultPortValues.entrySet()) {
@@ -63,6 +72,7 @@ public abstract class AlgoNode {
         AlgoNode node = createNode(type, id, x, y);
         if (node != null) {
             node.loadProperties(props);
+            node.setLabel(tag.getString("label").strip());
             if (tag.contains("defaultPortValues")) {
                 CompoundTag defaultsTag = tag.getCompound("defaultPortValues");
                 for (String key : defaultsTag.getAllKeys()) {

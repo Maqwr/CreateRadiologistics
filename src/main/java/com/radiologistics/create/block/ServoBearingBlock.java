@@ -8,6 +8,13 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 public class ServoBearingBlock extends SwivelBearingBlock {
     public ServoBearingBlock(Properties properties) {
         super(properties);
+        registerDefaultState(defaultBlockState().setValue(com.radiologistics.create.link.PortSocket.TUBE, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<net.minecraft.world.level.block.Block, net.minecraft.world.level.block.state.BlockState> builder) {
+        super.createBlockStateDefinition(builder);
+        builder.add(com.radiologistics.create.link.PortSocket.TUBE);
     }
 
     @SuppressWarnings("unchecked")

@@ -1,0 +1,189 @@
+{
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "tube": "radiologistics:block/radio_tube",
+    "particle": "radiologistics:block/radio_tube"
+  },
+  "elements": [
+    {
+      "name": "tube_bulb",
+      "from": [
+        12.0,
+        6.0,
+        12.0
+      ],
+      "to": [
+        15.0,
+        8.5,
+        15.0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            3,
+            2.5
+          ],
+          "texture": "#tube"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            3,
+            2.5
+          ],
+          "texture": "#tube"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            3,
+            2.5
+          ],
+          "texture": "#tube"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            3,
+            2.5
+          ],
+          "texture": "#tube"
+        },
+        "up": {
+          "uv": [
+            0,
+            4,
+            3,
+            7
+          ],
+          "texture": "#tube"
+        }
+      }
+    },
+    {
+      "name": "tube_dome",
+      "from": [
+        12.5,
+        8.5,
+        12.5
+      ],
+      "to": [
+        14.5,
+        9.5,
+        14.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            0,
+            5,
+            1
+          ],
+          "texture": "#tube"
+        },
+        "east": {
+          "uv": [
+            3,
+            0,
+            5,
+            1
+          ],
+          "texture": "#tube"
+        },
+        "south": {
+          "uv": [
+            3,
+            0,
+            5,
+            1
+          ],
+          "texture": "#tube"
+        },
+        "west": {
+          "uv": [
+            3,
+            0,
+            5,
+            1
+          ],
+          "texture": "#tube"
+        },
+        "up": {
+          "uv": [
+            3,
+            4,
+            5,
+            6
+          ],
+          "texture": "#tube"
+        }
+      }
+    },
+    {
+      "name": "tube_tip",
+      "from": [
+        13.0,
+        9.5,
+        13.0
+      ],
+      "to": [
+        14.0,
+        10.0,
+        14.0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            0,
+            6,
+            0.5
+          ],
+          "texture": "#tube"
+        },
+        "east": {
+          "uv": [
+            5,
+            0,
+            6,
+            0.5
+          ],
+          "texture": "#tube"
+        },
+        "south": {
+          "uv": [
+            5,
+            0,
+            6,
+            0.5
+          ],
+          "texture": "#tube"
+        },
+        "west": {
+          "uv": [
+            5,
+            0,
+            6,
+            0.5
+          ],
+          "texture": "#tube"
+        },
+        "up": {
+          "uv": [
+            5,
+            4,
+            6,
+            5
+          ],
+          "texture": "#tube"
+        }
+      }
+    }
+  ]
+}

@@ -48,9 +48,11 @@ public class CustomTargetNode extends AlgoNode {
         boolean shouldSet = true;
         if (evt instanceof Boolean b) {
             shouldSet = b;
+        } else if (evt instanceof Number n) {
+            shouldSet = n.doubleValue() != 0.0;
         } else if (evt != null) {
             String str = String.valueOf(evt).trim().toLowerCase();
-            shouldSet = str.equals("true") || str.equals("1");
+            shouldSet = str.equals("true") || str.equals("1") || str.equals("1.0");
         }
 
         if (!shouldSet) {

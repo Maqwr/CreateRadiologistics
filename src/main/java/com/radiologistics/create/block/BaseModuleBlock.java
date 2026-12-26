@@ -1,6 +1,5 @@
 package com.radiologistics.create.block;
 
-import com.radiologistics.create.network.PlayerLinkManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -39,73 +38,7 @@ public abstract class BaseModuleBlock extends Block implements EntityBlock, com.
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide() && placer instanceof ServerPlayer player) {
-
-            if (moduleType.equals("screen")) {
-                BlockPos targetPos = null;
-                for (net.minecraft.core.Direction dir : net.minecraft.core.Direction.values()) {
-                    BlockPos neighborPos = pos.relative(dir);
-                    BlockEntity neighborBE = resolveBlockEntity(level, neighborPos);
-                    if (neighborBE instanceof ScreenBlockEntity neighborScreen) {
-                        BlockPos compPos = neighborScreen.getComputerPos();
-                        if (compPos != null) {
-                            targetPos = compPos;
-                            break;
-                        }
-                    }
-                }
-                if (targetPos != null) {
-                    BlockEntity compBE = resolveBlockEntity(level, targetPos);
-                    if (compBE instanceof MainComputerBlockEntity computer) {
-                        boolean success = computer.linkModule("screen", pos);
-                        if (success) {
-                            BlockEntity moduleBE = level.getBlockEntity(pos);
-                            if (moduleBE instanceof BaseModuleBlockEntity module) {
-                                module.setComputerPos(targetPos);
-                                module.setChanged();
-                            }
-                            player.displayClientMessage(Component.literal("success").withStyle(net.minecraft.ChatFormatting.GREEN), true);
-                            return;
-                        }
-                    }
-                }
-            }
-
-            BlockPos computerPos = PlayerLinkManager.getPendingLink(player.getUUID());
-            if (computerPos != null) {
-                BlockEntity be = resolveBlockEntity(level, computerPos);
-                if (be instanceof MainComputerBlockEntity computer) {
-
-                    net.minecraft.world.phys.Vec3 p1 = MainComputerBlockEntity.getWorldPos(level, pos);
-                    net.minecraft.world.phys.Vec3 p2 = MainComputerBlockEntity.getWorldPos(level, computerPos);
-                    double distSq = p1.distanceToSqr(p2);
-                    if (distSq > 100.0) {
-                        player.displayClientMessage(Component.literal("too far").withStyle(ChatFormatting.RED), true);
-                    } else {
-                        boolean success = computer.linkModule(moduleType, pos);
-                        if (success) {
-                            BlockEntity moduleBE = level.getBlockEntity(pos);
-                            if (moduleBE instanceof BaseModuleBlockEntity module) {
-                                module.setComputerPos(computerPos);
-                                module.setChanged();
-                            }
-                            player.displayClientMessage(Component.literal("success").withStyle(ChatFormatting.GREEN), true);
-                            PlayerLinkManager.setPendingLink(player, null);
-                            return;
-                        } else {
-                            player.displayClientMessage(Component.literal("module already connected").withStyle(ChatFormatting.RED), true);
-                        }
-                    }
-                } else {
-                    player.displayClientMessage(Component.literal("no computer assigned").withStyle(ChatFormatting.RED), true);
-                }
-            } else {
-                player.displayClientMessage(Component.literal("no computer assigned").withStyle(ChatFormatting.RED), true);
-            }
-
-            if (!player.isCreative()) {
-                Block.popResource(level, pos, new ItemStack(this));
-            }
-            level.removeBlock(pos, false);
+            player.displayClientMessage(Component.translatable("message.radiologistics.link.placed_unlinked").withStyle(ChatFormatting.GRAY), true);
         }
     }
 
@@ -114,7 +47,7 @@ public abstract class BaseModuleBlock extends Block implements EntityBlock, com.
         if (!state.is(newState.getBlock())) {
             BlockEntity be = level.getBlockEntity(pos);
             if (be instanceof BaseModuleBlockEntity module) {
-                module.setBroken(true);
+                module.setBroken(!isMoving);
                 BlockPos computerPos = module.getComputerPos();
                 if (computerPos != null && !level.isClientSide()) {
                     if (!isMoving && !com.radiologistics.create.Radiologistics.isServerStopping) {

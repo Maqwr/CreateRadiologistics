@@ -82,6 +82,7 @@ public class NodeGraph {
     private final Map<String, Map<String, Object>> evalCache = new HashMap<>();
     private final Set<String> visiting = new HashSet<>();
     private final Map<String, Object> variables = new HashMap<>();
+    private final com.radiologistics.create.link.LinkActivityTracker activity = new com.radiologistics.create.link.LinkActivityTracker();
     private final Map<String, String> variableTypes = new HashMap<>();
     private final Map<String, Object> tickSnapshot = new HashMap<>();
     private boolean snapshotValid = false;
@@ -112,24 +113,26 @@ public class NodeGraph {
         return variableTypes;
     }
 
+    private static final java.util.Set<String> TICK_TYPES = java.util.Set.of(
+        "redstone_output", "set_variable", "antenna_output", "link_output", "bool_viewer", "number_viewer",
+        "text_viewer", "jammer", "helmet_screen", "screen", "set_list", "camera_screen", "servo_rotation",
+        "servo_control", "display_board", "camera", "display_link", "gizmos_view", "audio_play",
+        "helmet_audioset", "helmet_audio", "servo_bearing", "servo_angle", "custom_target");
+
+    public static boolean runsEveryTick(AlgoNode node) {
+        if (TICK_TYPES.contains(node.getType())) {
+            return true;
+        }
+        return node.getOutputPorts().isEmpty() && !node.getType().equals("comment");
+    }
+
     public void evaluate(EvaluationContext context) {
         evalCache.clear();
         visiting.clear();
         snapshotVariables(context);
 
         for (AlgoNode node : nodes.values()) {
-            if (node.getType().equals("redstone_output") || node.getType().equals("set_variable")
-                    || node.getType().equals("antenna_output") || node.getType().equals("link_output")
-                    || node.getType().equals("bool_viewer") || node.getType().equals("number_viewer")
-                    || node.getType().equals("text_viewer") || node.getType().equals("jammer")
-                    || node.getType().equals("helmet_screen") || node.getType().equals("screen")
-                    || node.getType().equals("set_list") || node.getType().equals("camera_screen")
-                    || node.getType().equals("servo_rotation") || node.getType().equals("servo_control")
-                    || node.getType().equals("display_board") || node.getType().equals("camera")
-                    || node.getType().equals("display_link") || node.getType().equals("gizmos_view")
-                    || node.getType().equals("audio_play") || node.getType().equals("helmet_audioset")
-                    || node.getType().equals("helmet_audio") || node.getType().equals("servo_bearing")
-                    || node.getType().equals("servo_angle")) {
+            if (runsEveryTick(node)) {
                 visiting.add(node.getId());
 
                 Map<String, Object> inputValues = new HashMap<>();
@@ -139,8 +142,23 @@ public class NodeGraph {
 
                 visiting.remove(node.getId());
 
-                node.evaluate("", inputValues, context);
+                evaluateTracked(node, "", inputValues, context);
             }
+        }
+    }
+
+    public com.radiologistics.create.link.LinkActivityTracker getActivity() {
+        return activity;
+    }
+
+    private Object evaluateTracked(AlgoNode node, String port, Map<String, Object> inputs, EvaluationContext context) {
+        activity.enter();
+        Object result = null;
+        try {
+            result = node.evaluate(port, inputs, context);
+            return result;
+        } finally {
+            activity.exit(node.getId() + ":" + port, inputs, result);
         }
     }
 
@@ -193,7 +211,7 @@ public class NodeGraph {
             }
             AlgoNode sourceNode = nodes.get(sourceNodeId);
             if (sourceNode != null) {
-                return sourceNode.evaluate(sourcePort, Collections.emptyMap(), context);
+                return evaluateTracked(sourceNode, sourcePort, Collections.emptyMap(), context);
             }
             return "";
         }
@@ -214,7 +232,7 @@ public class NodeGraph {
             sourceInputs.put(inPort, evaluateInput(sourceNodeId, inPort, context));
         }
 
-        Object result = sourceNode.evaluate(sourcePort, sourceInputs, context);
+        Object result = evaluateTracked(sourceNode, sourcePort, sourceInputs, context);
 
         visiting.remove(sourceNodeId);
 

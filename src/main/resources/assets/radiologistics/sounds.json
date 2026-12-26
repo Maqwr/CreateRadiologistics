@@ -1,0 +1,144 @@
+{
+  "port_hover": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.step",
+        "type": "event",
+        "pitch": 1.8,
+        "volume": 0.6
+      }
+    ]
+  },
+  "fork_ring": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event"
+      }
+    ],
+    "subtitle": "subtitles.radiologistics.fork_ring"
+  },
+  "link_cancel": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.hit",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.8
+      }
+    ]
+  },
+  "radio_link": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event",
+        "pitch": 1.3
+      }
+    ],
+    "subtitle": "subtitles.radiologistics.radio_link"
+  },
+  "radio_unlink": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.resonate",
+        "type": "event",
+        "pitch": 0.75
+      }
+    ],
+    "subtitle": "subtitles.radiologistics.radio_unlink"
+  },
+  "tube_insert": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.place",
+        "type": "event",
+        "pitch": 1.2
+      }
+    ],
+    "subtitle": "subtitles.radiologistics.tube_insert"
+  },
+  "tube_remove": {
+    "sounds": [
+      {
+        "name": "minecraft:block.amethyst_block.break",
+        "type": "event",
+        "pitch": 1.4,
+        "volume": 0.6
+      }
+    ],
+    "subtitle": "subtitles.radiologistics.tube_remove"
+  },
+  "cable_grab": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.leash_knot.place",
+        "type": "event",
+        "pitch": 1.25,
+        "volume": 0.8
+      }
+    ],
+    "subtitle": "subtitles.radiologistics.cable_grab"
+  },
+  "cable_plug": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.item_frame.add_item",
+        "type": "event",
+        "pitch": 0.85
+      }
+    ],
+    "subtitle": "subtitles.radiologistics.cable_plug"
+  },
+  "cable_unplug": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.item_frame.remove_item",
+        "type": "event",
+        "pitch": 0.9
+      }
+    ],
+    "subtitle": "subtitles.radiologistics.cable_unplug"
+  },
+  "cable_cut": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.leash_knot.break",
+        "type": "event",
+        "pitch": 0.8
+      }
+    ],
+    "subtitle": "subtitles.radiologistics.cable_cut"
+  },
+  "cable_cancel": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.leash_knot.break",
+        "type": "event",
+        "pitch": 1.1,
+        "volume": 0.7
+      }
+    ]
+  },
+  "mount_hook": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.leash_knot.place",
+        "type": "event",
+        "pitch": 0.95
+      }
+    ],
+    "subtitle": "subtitles.radiologistics.mount_hook"
+  },
+  "mount_unhook": {
+    "sounds": [
+      {
+        "name": "minecraft:entity.leash_knot.break",
+        "type": "event",
+        "pitch": 1.3,
+        "volume": 0.9
+      }
+    ],
+    "subtitle": "subtitles.radiologistics.mount_unhook"
+  }
+}

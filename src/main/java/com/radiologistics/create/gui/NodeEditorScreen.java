@@ -25,6 +25,10 @@ public class NodeEditorScreen extends Screen {
     private static final int SIDEBAR_W  = 128;
     private static final int NODE_W     = 130;
     private static final int HDR_H      = 16;
+    private static final int LABEL_LINE_H = 7;
+    private static final int CAPTION_MAX_LINES = 2;
+    private static final float CAPTION_SCALE = 0.75f;
+    private final Map<String, List<String>> captionCache = new HashMap<>();
     private static final int ROW_H      = 14;
     private static final int PROP_H     = 18;
 
@@ -645,6 +649,7 @@ public class NodeEditorScreen extends Screen {
     private long lastClickTime = 0;
     private int lastClickedIndex = -1;
     private boolean draggingSchemeScrollbar = false;
+    private static final String EXAMPLE_PREFIX = "example:";
     private boolean draggingSidebarScrollbar = false;
 
     private int activeFreqSlot = 0;
@@ -947,7 +952,7 @@ public class NodeEditorScreen extends Screen {
                     double sy = toSY(pp[1]);
                     double sDist2 = (mx - sx) * (mx - sx) + (my - sy) * (my - sy);
 
-                    double rowY0 = ny + HDR_H + 3 + i * ROW_H;
+                    double rowY0 = ny + headerH(node) + 3 + i * ROW_H;
                     double rowY1 = rowY0 + ROW_H;
                     boolean inRow = (cmx >= nx - 6 && cmx < nx + nw / 2.0 && cmy >= rowY0 && cmy < rowY1);
 
@@ -968,7 +973,7 @@ public class NodeEditorScreen extends Screen {
                     double sy = toSY(pp[1]);
                     double sDist2 = (mx - sx) * (mx - sx) + (my - sy) * (my - sy);
 
-                    double rowY0 = ny + HDR_H + 3 + i * ROW_H;
+                    double rowY0 = ny + headerH(node) + 3 + i * ROW_H;
                     double rowY1 = rowY0 + ROW_H;
                     boolean inRow = (cmx >= nx + nw / 2.0 && cmx <= nx + nw + 6 && cmy >= rowY0 && cmy < rowY1);
 
@@ -1143,11 +1148,12 @@ public class NodeEditorScreen extends Screen {
                 g.fill(insetX + 7, insetY + 17, insetX + insetW - 7, insetY + 29, 0xFF0D0C0B);
             }
 
-            int lx = insetX + 6;
-            int ly = insetY + (fileDialogExport ? 34 : 6);
-            int lw = insetW - 12;
-            int lh = fileDialogExport ? 90 : 118;
-            int maxVisible = fileDialogExport ? 6 : 8;
+            int[] list = schemeListArea();
+            int lx = list[0];
+            int ly = list[1];
+            int lw = list[2];
+            int lh = list[3];
+            int maxVisible = schemeListRows();
 
             g.fill(lx, ly, lx + lw, ly + lh, 0xFF141312);
             g.fill(lx + 1, ly + 1, lx + lw - 1, ly + lh - 1, 0xFF080706);
@@ -1163,6 +1169,7 @@ public class NodeEditorScreen extends Screen {
                     if (idx >= availableSchemes.size()) break;
 
                     String name = availableSchemes.get(idx);
+                    boolean example = name.startsWith(EXAMPLE_PREFIX);
                     int itemY = ly + 2 + i * 14;
                     boolean isSelected = idx == selectedSchemeIndex;
                     boolean isHover = mx >= lx + 2 && mx < lx + lw - 12 && my >= itemY && my < itemY + 14;
@@ -1175,7 +1182,9 @@ public class NodeEditorScreen extends Screen {
                         g.fill(lx + 2, itemY, lx + lw - 12, itemY + 14, 0xFF1A1A1A);
                     }
 
-                    g.drawString(this.font, trunc(name, 24), lx + 6, itemY + 3, isSelected ? 0xFFFFEAA0 : 0xFFCCCCCC);
+                    String shown = example ? "\u2605 " + exampleTitle(name) : name;
+                    int color = isSelected ? 0xFFFFEAA0 : (example ? 0xFFE9C583 : 0xFFCCCCCC);
+                    g.drawString(this.font, this.font.plainSubstrByWidth(shown, lw - 22), lx + 6, itemY + 3, color);
                 }
 
                 if (availableSchemes.size() > maxVisible) {
@@ -1201,6 +1210,11 @@ public class NodeEditorScreen extends Screen {
             String defaultDesc = fileDialogExport
                 ? tr("radiologistics.gui.enter_name_export", "Введіть назву та натисніть Експорт", "Введите название и нажмите Экспорт", "Enter name & click Export")
                 : tr("radiologistics.gui.select_scheme_import", "Виберіть схему для імпорту", "Выберите схему для импорта", "Select a scheme to import");
+            if (!fileDialogExport && selectedSchemeIndex >= 0 && selectedSchemeIndex < availableSchemes.size()) {
+                defaultDesc = availableSchemes.get(selectedSchemeIndex).startsWith(EXAMPLE_PREFIX)
+                    ? Component.translatable("gui.radiologistics.import.examples").getString()
+                    : Component.translatable("gui.radiologistics.import.your_schemes").getString();
+            }
             String desc = fileDialogError.isEmpty() ? defaultDesc : fileDialogError;
             int descColor = fileDialogError.isEmpty() ? 0xFF8C5F1C : 0xFFFF5555;
             g.drawString(this.font, trunc(desc, 36), x + 12, y + h - 30, descColor);
@@ -1328,6 +1342,7 @@ public class NodeEditorScreen extends Screen {
                 {"Ctrl + C / Ctrl + V", tr("radiologistics.gui.key_copy_paste", "Копіювати / Вставити ноди", "Копировать / Вставить ноды", "Copy / Paste selected nodes")},
                 {"Shift + Left Click drag", tr("radiologistics.gui.key_box_select", "Рамка виділення кількох нод", "Рамка выделения нескольких нод", "Box select multiple nodes")},
                 {"Shift + Left Click node", tr("radiologistics.gui.key_toggle_select", "Перемкнути виділення ноди", "Переключить выделение ноды", "Toggle node selection")},
+                {"Double Click node title", tr("radiologistics.gui.key_caption", "Підпис під назвою ноди", "Подпись под названием ноды", "Caption under the node name")},
                 {"Shift + A", tr("radiologistics.gui.key_quick_search", "Швидкий пошук та додавання нод", "Быстрый поиск и добавление нод", "Open Quick Search node menu")},
                 {"F1 / H", tr("radiologistics.gui.key_help", "Відкрити/закрити це вікно підказок", "Открыть/закрыть окно подсказок", "Toggle this Controls overlay")},
                 {"Esc", tr("radiologistics.gui.key_esc", "Закрити меню / Скасувати", "Закрыть меню / Отмена", "Cancel / Close menu")},
@@ -1965,16 +1980,28 @@ public class NodeEditorScreen extends Screen {
             insetY = 3;
         } else {
 
+            int hh = headerH(node);
             int headerBg = isSelected ? 0xFF533F25 : theme.headerBg;
-            g.fill(3, 3, nw - 3, HDR_H, headerBg);
+            g.fill(3, 3, nw - 3, hh, headerBg);
 
-            g.fill(3, HDR_H - 1, nw - 3, HDR_H, 0x40000000);
-            g.fill(3, HDR_H, nw - 3, HDR_H + 1, theme.highlight);
+            g.fill(3, hh - 1, nw - 3, hh, 0x40000000);
+            g.fill(3, hh, nw - 3, hh + 1, theme.highlight);
 
             drawRivet(g, 5, 4);
             drawRivet(g, nw - 7, 4);
-            drawRivet(g, 5, HDR_H - 4);
-            drawRivet(g, nw - 7, HDR_H - 4);
+            drawRivet(g, 5, hh - 4);
+            drawRivet(g, nw - 7, hh - 4);
+
+            List<String> captionLines = captionLines(node);
+            for (int li = 0; li < captionLines.size(); li++) {
+                String line = captionLines.get(li);
+                int cw = this.font.width(line);
+                g.pose().pushPose();
+                g.pose().translate((nw - cw * CAPTION_SCALE) / 2.0f, HDR_H - 1.5f + li * LABEL_LINE_H, 0);
+                g.pose().scale(CAPTION_SCALE, CAPTION_SCALE, 1);
+                g.drawString(this.font, line, 0, 0, isSelected ? 0xFFF2D9A6 : 0xFFD9C9A3, false);
+                g.pose().popPose();
+            }
 
             String title = nodeTitle(node.getType());
             int maxTitleW = isIndexedNode(node) ? nw - 36 : nw - 24;
@@ -2011,7 +2038,7 @@ public class NodeEditorScreen extends Screen {
                 g.drawString(this.font, elidedTitle, titleX, titleY, isSelected ? 0xFFFFEAA0 : 0xFFFFFFFF);
             }
 
-            insetY = HDR_H + 3;
+            insetY = hh + 3;
         }
 
         int insetH = nh - insetY - 4;
@@ -2049,6 +2076,14 @@ public class NodeEditorScreen extends Screen {
                 int maxPortW = nw / 2 - 14;
                 String elidedPn = elide(pn, maxPortW);
                 g.drawString(this.font, elidedPn, px + 9, py + 2, isPortHovered ? 0xFFFFFFFF : 0xFFACAFB0);
+                String range = com.radiologistics.create.node.NodePortDocs.inputRange(node.getType(), pn);
+                if (!range.isEmpty()) {
+                    int rangeX = px + 13 + this.font.width(elidedPn);
+                    int rightEdge = i < outs.size() ? nw - 14 - this.font.width(elide(outs.get(i), maxPortW)) : nw - 6;
+                    if (rangeX + this.font.width(range) <= rightEdge) {
+                        g.drawString(this.font, range, rangeX, py + 2, 0xFF7A8C94);
+                    }
+                }
 
                 if (!conn) {
                     String key = node.getId() + ":" + pn;
@@ -2543,6 +2578,7 @@ public class NodeEditorScreen extends Screen {
 
         this.setFocused(inlineBox);
         inlineBox.setFocused(true);
+        inlineBox.setMaxLength("label".equals(field) ? AlgoNode.MAX_LABEL_LENGTH : 256);
         inlineBox.setValue(value);
         inlineBox.setCursorPosition(value.length());
         inlineBox.setHighlightPos(value.length());
@@ -2590,6 +2626,13 @@ public class NodeEditorScreen extends Screen {
                         selectedVar = newName;
                     }
                 }
+            }
+        }
+        if (inlineActive && "label".equals(inlineField) && inlineNodeId != null) {
+            AlgoNode labelled = graph.getNodes().get(inlineNodeId);
+            if (labelled != null) {
+                labelled.setLabel(inlineBox.getValue().strip());
+                isDirty = true;
             }
         }
         if (inlineActive && inlineField != null && inlineField.startsWith("port_val:") && inlineNodeId != null) {
@@ -2640,6 +2683,7 @@ public class NodeEditorScreen extends Screen {
                 catch (NumberFormatException ignored) {}
             }}
             case "comment" -> { if (node instanceof com.radiologistics.create.node.nodes.CommentNode cn) cn.setComment(text); }
+            case "label"   -> node.setLabel(text);
         }
     }
 
@@ -2696,12 +2740,13 @@ public class NodeEditorScreen extends Screen {
                 return true;
             }
 
-            int lx = x + 10;
-            int ly = y + (fileDialogExport ? 55 : 22);
-            int lw = 230;
-            int lh = fileDialogExport ? 95 : 128;
+            int[] list = schemeListArea();
+            int lx = list[0];
+            int ly = list[1];
+            int lw = list[2];
+            int lh = list[3];
 
-            if (mx >= lx + 2 && mx < lx + lw - 12 && my >= ly + 2 && my < ly + lh - 2) {
+            if (mx >= lx + 2 && mx < lx + lw - 12 && my >= ly + 2 && my < ly + 2 + schemeListRows() * 14) {
                 int clickedRow = (int) ((my - ly - 2) / 14);
                 int startIdx = (int) schemeScrollOffset;
                 int idx = startIdx + clickedRow;
@@ -2721,7 +2766,7 @@ public class NodeEditorScreen extends Screen {
                 }
             }
 
-            int maxVisible = fileDialogExport ? 6 : 9;
+            int maxVisible = schemeListRows();
             if (availableSchemes.size() > maxVisible) {
                 int sbX = lx + lw - 10;
                 int sbY = ly + 2;
@@ -2744,19 +2789,19 @@ public class NodeEditorScreen extends Screen {
                 }
             }
 
-            int b1x = x + 10, b1y = y + 172, b1w = 70, b1h = 18;
+            int b1x = x + 10, b1y = y + h - 23, b1w = 70, b1h = 18;
             if (mx >= b1x && mx < b1x + b1w && my >= b1y && my < b1y + b1h) {
                 handleFileDialogSubmit();
                 return true;
             }
 
-            int b2x = x + 90, b2y = y + 172, b2w = 60, b2h = 18;
+            int b2x = x + 85, b2y = y + h - 23, b2w = 65, b2h = 18;
             if (mx >= b2x && mx < b2x + b2w && my >= b2y && my < b2y + b2h) {
                 closeFileDialog();
                 return true;
             }
 
-            int b3x = x + 160, b3y = y + 172, b3w = 80, b3h = 18;
+            int b3x = x + 155, b3y = y + h - 23, b3w = 85, b3h = 18;
             if (mx >= b3x && mx < b3x + b3w && my >= b3y && my < b3y + b3h) {
                 java.io.File dir = new java.io.File(net.minecraft.client.Minecraft.getInstance().gameDirectory, "radiologistics_schemes");
                 if (!dir.exists()) {
@@ -2839,7 +2884,7 @@ public class NodeEditorScreen extends Screen {
 
             if (!(node instanceof com.radiologistics.create.node.nodes.CommentNode)) {
                 double nx = node.getX(), ny = node.getY();
-                int insetY = HDR_H + 3;
+                int insetY = headerH(node) + 3;
                 List<String> ins = node.getInputPorts();
                 for (int j = 0; j < ins.size(); j++) {
                     String pn = ins.get(j);
@@ -2901,7 +2946,7 @@ public class NodeEditorScreen extends Screen {
         for (AlgoNode node : graph.getNodes().values()) {
             if (!(node instanceof com.radiologistics.create.node.nodes.CommentNode)) {
                 double nx = node.getX(), ny = node.getY();
-                int insetY = HDR_H + 3;
+                int insetY = headerH(node) + 3;
                 List<String> ins = node.getInputPorts();
                 for (int j = 0; j < ins.size(); j++) {
                     String pn = ins.get(j);
@@ -2965,13 +3010,21 @@ public class NodeEditorScreen extends Screen {
                 nodeOrder.remove(id);
                 nodeOrder.add(id);
 
+                if (isDoubleClick && !(node instanceof com.radiologistics.create.node.nodes.CommentNode) && cmy <= ny + headerH(node)) {
+                    selectedNode = node; selectedLink = null; selectedVar = null;
+                    selectedNodeIds.clear();
+                    selectedNodeIds.add(node.getId());
+                    openInlineEdit(node, "label", node.getLabel());
+                    return true;
+                }
+
                 if (node instanceof com.radiologistics.create.node.nodes.CommentNode cn) {
                     if (cmy >= ny + HDR_H) {
                         openInlineEdit(cn, "comment", cn.getComment());
                     }
                 } else {
                     int maxP = Math.max(node.getInputPorts().size(), node.getOutputPorts().size());
-                    double propCY = ny + HDR_H + maxP * ROW_H + 3;
+                    double propCY = ny + headerH(node) + maxP * ROW_H + 3;
                     double propH;
                     if (node instanceof TextNode tn && expandedTextNodes.contains(node.getId())) {
                         boolean editing = node.getId().equals(inlineNodeId) && inlineActive;
@@ -3345,11 +3398,10 @@ public class NodeEditorScreen extends Screen {
             int h = 200;
             int x = (this.width - w) / 2;
             int y = (this.height - h) / 2;
-            int lx = x + 10;
-            int ly = y + (fileDialogExport ? 55 : 22);
-            int lw = 230;
-            int lh = fileDialogExport ? 95 : 128;
-            int maxVisible = fileDialogExport ? 6 : 9;
+            int[] list = schemeListArea();
+            int ly = list[1];
+            int lh = list[3];
+            int maxVisible = schemeListRows();
             int sbY = ly + 2;
             int sbH = lh - 4;
             updateSchemeScrollFromMouse(my, sbY, sbH, maxVisible);
@@ -3517,7 +3569,7 @@ public class NodeEditorScreen extends Screen {
         }
 
         if (showFileDialog) {
-            int maxVisible = fileDialogExport ? 6 : 9;
+            int maxVisible = schemeListRows();
             schemeScrollOffset = Math.max(0, Math.min(availableSchemes.size() - maxVisible, schemeScrollOffset - sy));
             return true;
         }
@@ -4151,7 +4203,7 @@ public class NodeEditorScreen extends Screen {
         } else {
 
             if (type.equals("audio_play") || type.equals("helmet_audioset") || type.equals("helmet_audio")) {
-                if (port.equals("event")) return "bool";
+                if (port.equals("event") || port.equals("loop")) return "bool";
                 if (port.equals("stream")) return "text";
                 return "any";
             }
@@ -4221,6 +4273,7 @@ public class NodeEditorScreen extends Screen {
             if (type.equals("text_join")) return "text";
             if (type.equals("detected_objects")) {
                 if (port.equals("index")) return "number";
+                if (port.equals("name")) return "text";
                 return "any";
             }
             if (port.equals("gizmos")) return "gizmos";
@@ -4308,7 +4361,7 @@ public class NodeEditorScreen extends Screen {
         List<String> ports = isOutput ? node.getOutputPorts() : node.getInputPorts();
         int idx = findPortIndex(node, ports, portName, isOutput);
         double px = isOutput ? node.getX() + NODE_W - 3 : node.getX() + 3;
-        int hdr = HDR_H;
+        int hdr = headerH(node);
         double py = node.getY() + hdr + idx * ROW_H + 11;
         return new double[]{px, py};
     }
@@ -5130,10 +5183,45 @@ public class NodeEditorScreen extends Screen {
         positionInlineBox(null);
     }
 
+    private int[] schemeListArea() {
+        int x = (this.width - 250) / 2;
+        int y = (this.height - 200) / 2;
+        int insetX = x + 8;
+        int insetY = y + 18;
+        return new int[] {insetX + 6, insetY + (fileDialogExport ? 34 : 6), 250 - 16 - 12, fileDialogExport ? 90 : 118};
+    }
+
+    private int schemeListRows() {
+        return fileDialogExport ? 6 : 8;
+    }
+
+    private static String exampleTitle(String entry) {
+        String scheme = entry.substring(EXAMPLE_PREFIX.length());
+        return Component.translatable(com.radiologistics.create.node.SchemeExamples.titleKey(scheme)).getString();
+    }
+
+    private static CompoundTag loadExample(String scheme) throws Exception {
+        net.minecraft.resources.ResourceLocation location = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+            com.radiologistics.create.Radiologistics.MODID, com.radiologistics.create.node.SchemeExamples.resourcePath(scheme));
+        Optional<net.minecraft.server.packs.resources.Resource> resource = Minecraft.getInstance().getResourceManager().getResource(location);
+        if (resource.isEmpty()) {
+            throw new java.io.FileNotFoundException(location.toString());
+        }
+        try (java.io.InputStream in = resource.get().open()) {
+            return net.minecraft.nbt.TagParser.parseTag(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+        }
+    }
+
     private void refreshAvailableSchemes() {
         availableSchemes.clear();
         selectedSchemeIndex = -1;
         schemeScrollOffset = 0;
+        if (!fileDialogExport) {
+            for (String scheme : com.radiologistics.create.node.SchemeExamples.schemes()) {
+                availableSchemes.add(EXAMPLE_PREFIX + scheme);
+            }
+        }
+        List<String> userSchemes = new ArrayList<>();
         try {
             java.io.File dir = new java.io.File(net.minecraft.client.Minecraft.getInstance().gameDirectory, "radiologistics_schemes");
             if (!dir.exists()) {
@@ -5144,12 +5232,13 @@ public class NodeEditorScreen extends Screen {
                 for (java.io.File file : files) {
                     String name = file.getName();
                     if (name.endsWith(".json")) {
-                        availableSchemes.add(name.substring(0, name.length() - 5));
+                        userSchemes.add(name.substring(0, name.length() - 5));
                     }
                 }
             }
-            availableSchemes.sort(String.CASE_INSENSITIVE_ORDER);
+            userSchemes.sort(String.CASE_INSENSITIVE_ORDER);
         } catch (Exception ignored) {}
+        availableSchemes.addAll(userSchemes);
     }
 
     private void closeFileDialog() {
@@ -5201,6 +5290,15 @@ public class NodeEditorScreen extends Screen {
 
     private void handleFileDialogSubmit() {
         String filename = inlineBox.getValue().trim();
+        if (!fileDialogExport && filename.startsWith(EXAMPLE_PREFIX)) {
+            try {
+                importScheme(loadExample(filename.substring(EXAMPLE_PREFIX.length())));
+                closeFileDialog();
+            } catch (Exception e) {
+                fileDialogError = tr("radiologistics.gui.import_failed", "Помилка імпорту: ", "Ошибка импорта: ", "Failed to import: ") + e.getMessage();
+            }
+            return;
+        }
         if (filename.isEmpty()) {
             fileDialogError = tr("radiologistics.gui.name_empty", "Назва не може бути порожньою", "Название не может быть пустым", "Name cannot be empty");
             return;
@@ -5233,46 +5331,71 @@ public class NodeEditorScreen extends Screen {
                     return;
                 }
                 String snbt = java.nio.file.Files.readString(file.toPath(), java.nio.charset.StandardCharsets.UTF_8);
-                CompoundTag nbt = net.minecraft.nbt.TagParser.parseTag(snbt);
-                pushUndoState();
-                Set<String> oldIds = new HashSet<>(graph.getNodes().keySet());
-                graph.mergeNBT(nbt);
-
-                List<String> newImportedIds = new ArrayList<>();
-                for (String id : graph.getNodes().keySet()) {
-                    if (!oldIds.contains(id)) {
-                        newImportedIds.add(id);
-                    }
-                }
-
-                double maxX = 0;
-                double maxY = 0;
-                for (String id : newImportedIds) {
-                    AlgoNode node = graph.getNodes().get(id);
-                    if (node != null) {
-                        if (node.getX() > maxX) maxX = node.getX();
-                        if (node.getY() > maxY) maxY = node.getY();
-                    }
-                }
-                if (maxX < 2000 && maxY < 1500) {
-                    for (String id : newImportedIds) {
-                        AlgoNode node = graph.getNodes().get(id);
-                        if (node != null) {
-                            node.setPos(node.getX() + 2560, node.getY() + 1600);
-                        }
-                    }
-                }
-
-                nodeOrder.addAll(newImportedIds);
-                selectedNode = null;
-                selectedLink = null;
-                selectedVar = null;
-                selectedNodeIds.clear();
+                importScheme(net.minecraft.nbt.TagParser.parseTag(snbt));
                 closeFileDialog();
             } catch (Exception e) {
                 fileDialogError = tr("radiologistics.gui.import_failed", "Помилка імпорту: ", "Ошибка импорта: ", "Failed to import: ") + e.getMessage();
             }
         }
+    }
+
+    private List<com.radiologistics.create.node.CanvasPlacement.Box> canvasBoxes(java.util.Collection<String> ids) {
+        List<com.radiologistics.create.node.CanvasPlacement.Box> boxes = new ArrayList<>();
+        for (String id : ids) {
+            AlgoNode node = graph.getNodes().get(id);
+            if (node != null) {
+                boxes.add(new com.radiologistics.create.node.CanvasPlacement.Box(node.getX(), node.getY(), NODE_W, nodeHeight(node)));
+            }
+        }
+        return boxes;
+    }
+
+    private void importScheme(CompoundTag nbt) {
+        pushUndoState();
+        Set<String> oldIds = new HashSet<>(graph.getNodes().keySet());
+        graph.mergeNBT(nbt);
+
+        List<String> newImportedIds = new ArrayList<>();
+        for (String id : graph.getNodes().keySet()) {
+            if (!oldIds.contains(id)) {
+                newImportedIds.add(id);
+            }
+        }
+
+        double maxX = 0;
+        double maxY = 0;
+        for (String id : newImportedIds) {
+            AlgoNode node = graph.getNodes().get(id);
+            if (node != null) {
+                if (node.getX() > maxX) maxX = node.getX();
+                if (node.getY() > maxY) maxY = node.getY();
+            }
+        }
+        if (maxX < 2000 && maxY < 1500) {
+            for (String id : newImportedIds) {
+                AlgoNode node = graph.getNodes().get(id);
+                if (node != null) {
+                    node.setPos(node.getX() + 2560, node.getY() + 1600);
+                }
+            }
+        }
+        if (!newImportedIds.isEmpty()) {
+            com.radiologistics.create.node.CanvasPlacement.Box wanted = com.radiologistics.create.node.CanvasPlacement.bounds(canvasBoxes(newImportedIds));
+            com.radiologistics.create.node.CanvasPlacement.Box placed = com.radiologistics.create.node.CanvasPlacement.place(wanted, canvasBoxes(oldIds));
+            for (String id : newImportedIds) {
+                AlgoNode node = graph.getNodes().get(id);
+                node.setPos(node.getX() + placed.x() - wanted.x(), node.getY() + placed.y() - wanted.y());
+            }
+            panX = 20.0 - placed.x() * zoom;
+            panY = 20.0 - placed.y() * zoom;
+            clampPan();
+        }
+
+        nodeOrder.addAll(newImportedIds);
+        selectedNode = null;
+        selectedLink = null;
+        selectedVar = null;
+        selectedNodeIds.clear();
     }
 
     private void updateSchemeScrollFromMouse(double my, int sbY, int sbH, int maxVisible) {
@@ -5340,8 +5463,49 @@ public class NodeEditorScreen extends Screen {
         }
     }
 
+    private String labelText(AlgoNode node) {
+        if (node instanceof com.radiologistics.create.node.nodes.CommentNode) return null;
+        if (node.getId().equals(inlineNodeId) && inlineActive && "label".equals(inlineField)) {
+            return inlineBox.getValue() + "_";
+        }
+        String label = node.getLabel();
+        return label == null || label.isBlank() ? null : label;
+    }
+
+    private List<String> captionLines(AlgoNode node) {
+        String caption = labelText(node);
+        if (caption == null) return List.of();
+        return captionCache.computeIfAbsent(caption, text -> {
+            int maxW = (int) ((NODE_W - 20) / CAPTION_SCALE);
+            List<String> lines = new ArrayList<>();
+            String line = "";
+            for (String word : text.split(" ")) {
+                String candidate = line.isEmpty() ? word : line + " " + word;
+                if (line.isEmpty() || this.font.width(candidate) <= maxW) {
+                    line = candidate;
+                } else {
+                    lines.add(line);
+                    line = word;
+                }
+            }
+            lines.add(line);
+            if (lines.size() > CAPTION_MAX_LINES) {
+                String rest = String.join(" ", lines.subList(CAPTION_MAX_LINES - 1, lines.size()));
+                lines = new ArrayList<>(lines.subList(0, CAPTION_MAX_LINES - 1));
+                lines.add(rest);
+            }
+            lines.replaceAll(l -> elide(l, maxW));
+            return lines;
+        });
+    }
+
+    private int headerH(AlgoNode node) {
+        int lines = captionLines(node).size();
+        return lines == 0 ? HDR_H : HDR_H + lines * LABEL_LINE_H + 1;
+    }
+
     private int nodeHeight(AlgoNode node) {
-        int nhH = HDR_H;
+        int nhH = headerH(node);
         if (node instanceof com.radiologistics.create.node.nodes.CommentNode cn) {
             String fullText = (cn.getId().equals(inlineNodeId) && inlineActive && "comment".equals(inlineField))
                 ? inlineBox.getValue() + "_" : cn.getComment();

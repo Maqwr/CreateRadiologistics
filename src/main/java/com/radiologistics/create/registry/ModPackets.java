@@ -61,5 +61,23 @@ public class ModPackets {
             SyncHelmetGizmosPacket.STREAM_CODEC,
             PacketHandler.Client::handleSyncHelmetGizmos
         );
+
+        registrar.playToServer(
+            com.radiologistics.create.network.LinkRequestPacket.TYPE,
+            com.radiologistics.create.network.LinkRequestPacket.STREAM_CODEC,
+            PacketHandler.Server::handleLinkRequest
+        );
+
+        registrar.playToServer(
+            com.radiologistics.create.network.CableCutPacket.TYPE,
+            com.radiologistics.create.network.CableCutPacket.STREAM_CODEC,
+            PacketHandler.Server::handleCableCut
+        );
+
+        registrar.playToClient(
+            LinkActivityPacket.TYPE,
+            LinkActivityPacket.STREAM_CODEC,
+            PacketHandler.Client::handleLinkActivity
+        );
     }
 }

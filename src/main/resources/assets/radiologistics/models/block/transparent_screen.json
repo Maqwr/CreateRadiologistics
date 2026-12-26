@@ -1,69 +1,127 @@
 {
-	"format_version": "1.9.0",
-	"credit": "Made with Blockbench",
-	"render_type": "minecraft:translucent",
-	"texture_size": [32, 32],
-	"textures": {
-		"2": "radiologistics:block/transparent_screen",
-		"particle": "radiologistics:block/transparent_screen"
-	},
-	"elements": [
-		{
-			"from": [0, 2, 7],
-			"to": [16, 16, 9],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
-			"faces": {
-				"north": {"uv": [0, 0, 8, 7], "texture": "#2"},
-				"east": {"uv": [8.5, 0, 9.5, 7], "texture": "#2"},
-				"south": {"uv": [0, 0, 8, 7], "texture": "#2"},
-				"west": {"uv": [8.5, 0, 9.5, 7], "texture": "#2"},
-				"up": {"uv": [8, 9, 0, 8], "texture": "#2"},
-				"down": {"uv": [16, 7, 8, 8], "texture": "#2"}
-			}
-		},
-		{
-			"from": [0, 0, 6],
-			"to": [16, 2, 10],
-			"rotation": {"angle": 0, "axis": "y", "origin": [0, 0, 7]},
-			"faces": {
-				"north": {"uv": [0, 8, 8, 9], "texture": "#2"},
-				"east": {"uv": [9, 9.5, 11, 10.5], "texture": "#2"},
-				"south": {"uv": [0, 8, 8, 9], "texture": "#2"},
-				"west": {"uv": [9, 10.5, 11, 11.5], "texture": "#2"},
-				"up": {"uv": [8, 11.5, 0, 9.5], "texture": "#2"},
-				"down": {"uv": [8, 9.5, 0, 11.5], "texture": "#2"}
-			}
-		}
-	],
-	"display": {
-		"thirdperson_righthand": {
-			"rotation": [75, 45, 0],
-			"translation": [0, 2.5, 0],
-			"scale": [0.375, 0.375, 0.375]
-		},
-		"thirdperson_lefthand": {
-			"rotation": [75, 45, 0],
-			"translation": [0, 2.5, 0],
-			"scale": [0.375, 0.375, 0.375]
-		},
-		"firstperson_righthand": {
-			"rotation": [0, 45, 0],
-			"scale": [0.4, 0.4, 0.4]
-		},
-		"firstperson_lefthand": {
-			"rotation": [0, -135, 0],
-			"scale": [0.4, 0.4, 0.4]
-		},
-		"ground": {
-			"translation": [0, 3, 0],
-			"scale": [0.25, 0.25, 0.25]
-		},
-		"gui": {
-			"rotation": [30, -135, 0],
-			"scale": [0.625, 0.625, 0.625]
-		},
-		"fixed": {
-			"scale": [0.5, 0.5, 0.5]
-		}
-	}
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "frame": "radiologistics:block/transparent_screen_frame",
+    "base": "radiologistics:block/transparent_screen_base",
+    "rl_socket": "radiologistics:block/transparent_screen_base",
+    "particle": "radiologistics:block/transparent_screen_base"
+  },
+  "elements": [
+    {
+      "name": "glass",
+      "from": [0, 2, 7],
+      "to": [16, 16, 9],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 4, 3.5],
+          "texture": "#frame"
+        },
+        "south": {
+          "uv": [0, 0, 4, 3.5],
+          "texture": "#frame"
+        },
+        "east": {
+          "uv": [8, 0, 9, 7],
+          "texture": "#base"
+        },
+        "west": {
+          "uv": [8, 0, 9, 7],
+          "texture": "#base"
+        },
+        "up": {
+          "uv": [0, 0, 8, 1],
+          "texture": "#base"
+        }
+      }
+    },
+    {
+      "name": "stand",
+      "from": [0, 0, 6],
+      "to": [16, 2, 10],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 8, 1],
+          "texture": "#base"
+        },
+        "south": {
+          "uv": [0, 0, 8, 1],
+          "texture": "#base"
+        },
+        "up": {
+          "uv": [0, 1, 8, 3],
+          "texture": "#base"
+        },
+        "down": {
+          "uv": [0, 1, 8, 3],
+          "texture": "#base"
+        },
+        "east": {
+          "uv": [12, 0, 14, 1],
+          "texture": "#base"
+        },
+        "west": {
+          "uv": [12, 1, 14, 2],
+          "texture": "#base"
+        }
+      }
+    },
+    {
+      "name": "port_socket",
+      "from": [12, 0, 10],
+      "to": [15, 2, 10.5],
+      "faces": {
+        "south": {
+          "uv": [12, 3, 13.5, 4],
+          "texture": "#rl_socket"
+        },
+        "up": {
+          "uv": [12, 4.5, 13.5, 4.75],
+          "texture": "#rl_socket"
+        },
+        "down": {
+          "uv": [12, 5, 13.5, 5.25],
+          "texture": "#rl_socket"
+        },
+        "east": {
+          "uv": [14, 3, 14.25, 4],
+          "texture": "#rl_socket"
+        },
+        "west": {
+          "uv": [14, 3, 14.25, 4],
+          "texture": "#rl_socket"
+        }
+      }
+    }
+  ],
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [75, 45, 0],
+      "translation": [0, 2.5, 0],
+      "scale": [0.375, 0.375, 0.375]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [75, 45, 0],
+      "translation": [0, 2.5, 0],
+      "scale": [0.375, 0.375, 0.375]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, 45, 0],
+      "scale": [0.4, 0.4, 0.4]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, -135, 0],
+      "scale": [0.4, 0.4, 0.4]
+    },
+    "ground": {
+      "translation": [0, 3, 0],
+      "scale": [0.25, 0.25, 0.25]
+    },
+    "gui": {
+      "rotation": [30, -135, 0],
+      "scale": [0.625, 0.625, 0.625]
+    },
+    "fixed": {
+      "scale": [0.5, 0.5, 0.5]
+    }
+  }
 }

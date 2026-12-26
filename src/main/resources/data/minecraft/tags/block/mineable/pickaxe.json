@@ -11,6 +11,8 @@
     "radiologistics:radio_transmitter",
     "radiologistics:transparent_screen",
     "radiologistics:servo_motor",
+    "radiologistics:servo_motor_cog",
+    "radiologistics:cable_mount",
     "radiologistics:smart_optical_sensor",
     "radiologistics:servo_bearing",
     "radiologistics:servo_bearing_plate"

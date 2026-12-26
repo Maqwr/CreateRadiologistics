@@ -11,6 +11,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class RadioNetworkManager {
+    public static final int MAX_CHANNEL = 255;
 
     private static final Map<String, String> channelValues = new ConcurrentHashMap<>();
 
@@ -56,8 +57,13 @@ public class RadioNetworkManager {
     }
 
     public static boolean isRedstoneLinkJammedAt(Level level, BlockPos pos) {
+        return isRedstoneLinkJammedAt(level, pos, null);
+    }
+
+    public static boolean isRedstoneLinkJammedAt(Level level, BlockPos pos, MainComputerBlockEntity exempt) {
         if (level == null || pos == null) return false;
         for (MainComputerBlockEntity computer : activeComputers) {
+            if (computer == exempt) continue;
             if (computer.getLevel() != null && computer.getLevel().dimension().equals(level.dimension())) {
                 if (computer.isModuleConnected("jammer") && !computer.getActiveJammedRanges().isEmpty()) {
                     int N = computer.getJammers().size();
@@ -117,18 +123,25 @@ public class RadioNetworkManager {
         activeComputers.clear();
     }
 
+    private static double channelNumber(String text) {
+        try {
+            return Double.parseDouble(text);
+        } catch (NumberFormatException e) {
+            return Double.NaN;
+        }
+    }
+
+    public static int parseChannel(String text) {
+        double value = channelNumber(text.trim());
+        if (Double.isNaN(value)) {
+            value = channelNumber(text.replaceAll("[^0-9]", ""));
+        }
+        return Double.isNaN(value) ? 0 : (int) Math.max(0, value);
+    }
+
     public static String sanitizeChannel(String channel) {
         if (channel == null || channel.isEmpty()) return "0";
-        try {
-            String digits = channel.replaceAll("[^0-9]", "");
-            if (digits.isEmpty()) return "0";
-            int val = Integer.parseInt(digits);
-            if (val < 0) return "0";
-            if (val > 255) return "255";
-            return String.valueOf(val);
-        } catch (NumberFormatException e) {
-            return "0";
-        }
+        return String.valueOf(Math.min(MAX_CHANNEL, parseChannel(channel)));
     }
 
     public static String getSignal(Level level, BlockPos pos, String channel) {

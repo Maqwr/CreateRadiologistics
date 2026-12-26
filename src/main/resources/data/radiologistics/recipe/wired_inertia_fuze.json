@@ -8,14 +8,14 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "R": {
-      "item": "createbigcannons:wired_fuze"
+    "T": {
+      "tag": "createbigcannons:impact_fuze_head"
     },
     "S": {
       "item": "createbigcannons:recoil_spring"
     },
-    "T": {
-      "tag": "createbigcannons:impact_fuze_head"
+    "R": {
+      "item": "createbigcannons:wired_fuze"
     }
   },
   "pattern": [
@@ -26,5 +26,6 @@
   "result": {
     "count": 2,
     "id": "radiologistics:wired_inertia_fuze"
-  }
+  },
+  "show_notification": false
 }

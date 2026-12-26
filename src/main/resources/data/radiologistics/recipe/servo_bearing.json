@@ -1,0 +1,32 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "simulated"
+    }
+  ],
+  "type": "create:mechanical_crafting",
+  "accept_mirrored": false,
+  "category": "misc",
+  "key": {
+    "S": {
+      "item": "simulated:swivel_bearing"
+    },
+    "A": {
+      "item": "radiologistics:servo_actuator"
+    },
+    "H": {
+      "item": "create:brass_casing"
+    }
+  },
+  "pattern": [
+    " S ",
+    " A ",
+    " H "
+  ],
+  "result": {
+    "count": 1,
+    "id": "radiologistics:servo_bearing"
+  },
+  "show_notification": false
+}

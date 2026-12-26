@@ -1,0 +1,200 @@
+{
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "tube": "radiologistics:block/radio_tube",
+    "particle": "radiologistics:block/radio_tube"
+  },
+  "elements": [
+    {
+      "name": "tube_pin",
+      "from": [
+        12.0,
+        3.0,
+        15.5
+      ],
+      "to": [
+        13.0,
+        4.0,
+        16.0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            12,
+            4,
+            13,
+            4.5
+          ],
+          "texture": "#tube",
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            12,
+            4,
+            13,
+            5
+          ],
+          "texture": "#tube"
+        },
+        "west": {
+          "uv": [
+            12,
+            4,
+            13,
+            4.5
+          ],
+          "texture": "#tube",
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            12,
+            4,
+            13,
+            4.5
+          ],
+          "texture": "#tube"
+        },
+        "down": {
+          "uv": [
+            12,
+            4,
+            13,
+            4.5
+          ],
+          "texture": "#tube"
+        }
+      }
+    },
+    {
+      "name": "tube_collar",
+      "from": [
+        11.0,
+        2.0,
+        16.0
+      ],
+      "to": [
+        14.0,
+        5.0,
+        17.0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            8,
+            0,
+            11,
+            1
+          ],
+          "texture": "#tube",
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            8,
+            1,
+            11,
+            4
+          ],
+          "texture": "#tube"
+        },
+        "west": {
+          "uv": [
+            8,
+            0,
+            11,
+            1
+          ],
+          "texture": "#tube",
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            11,
+            1
+          ],
+          "texture": "#tube"
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            11,
+            1
+          ],
+          "texture": "#tube"
+        }
+      }
+    },
+    {
+      "name": "tube_core",
+      "from": [
+        12.0,
+        3.0,
+        17.0
+      ],
+      "to": [
+        13.0,
+        4.0,
+        19.0
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            12,
+            0,
+            13,
+            2
+          ],
+          "texture": "#tube",
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            13,
+            0,
+            14,
+            1
+          ],
+          "texture": "#tube"
+        },
+        "west": {
+          "uv": [
+            12,
+            0,
+            13,
+            2
+          ],
+          "texture": "#tube",
+          "rotation": 90
+        },
+        "up": {
+          "uv": [
+            12,
+            0,
+            13,
+            2
+          ],
+          "texture": "#tube"
+        },
+        "down": {
+          "uv": [
+            12,
+            0,
+            13,
+            2
+          ],
+          "texture": "#tube"
+        }
+      },
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    }
+  ]
+}

@@ -24,7 +24,7 @@ public class MemoryModuleBlock extends BaseModuleBlock {
 
     public MemoryModuleBlock(Properties properties) {
         super(properties, "memory");
-        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.UP));
+        this.registerDefaultState(this.stateDefinition.any().setValue(com.radiologistics.create.link.PortSocket.TUBE, false).setValue(FACING, Direction.UP));
     }
 
     @Override
@@ -34,7 +34,7 @@ public class MemoryModuleBlock extends BaseModuleBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, com.radiologistics.create.link.PortSocket.TUBE);
     }
 
     @Override

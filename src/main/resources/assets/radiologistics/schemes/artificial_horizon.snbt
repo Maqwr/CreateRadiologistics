@@ -1,0 +1,21 @@
+{links:[{fromNode:"gyro",fromPort:"Pitch",toNode:"horizon",toPort:"pitch"},{fromNode:"gyro",fromPort:"Roll",toNode:"horizon",toPort:"roll"},{fromNode:"horizon",fromPort:"gizmos",toNode:"horizon_screen",toPort:"gizmos"}],nodes:[{defaultPortValues:{},id:"horizon",label:"Horizon drawing",properties:{codeScript:"double p = pitch;
+double r = roll;
+if (abs(pitch) > 90) {
+    p = sign(pitch) * 180 - pitch;
+    r = roll + 180;
+}
+double d = clamp(p, -28, 28);
+double sx = sin(rad(r));
+double sy = cos(rad(r));
+string turn = fixed(-r, 1);
+string g = '[{\"type\":\"2d\",\"shape\":\"rect\",\"x\":50,\"y\":50,\"w\":100,\"h\":100,\"color\":\"#C0102848\",\"layer\":-1}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"rect\",\"x\":' + fixed(50 + sx * (d + 6), 1) + ',\"y\":' + fixed(50 + sy * (d + 6), 1) + ',\"w\":70,\"h\":10,\"rot\":' + turn + ',\"color\":\"#A0805030\"}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"rect\",\"x\":' + fixed(50 + sx * d, 1) + ',\"y\":' + fixed(50 + sy * d, 1) + ',\"w\":70,\"h\":2,\"rot\":' + turn + ',\"color\":\"#60D0FF\"}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"rect\",\"x\":' + fixed(50 + sx * (d - 10), 1) + ',\"y\":' + fixed(50 + sy * (d - 10), 1) + ',\"w\":18,\"h\":1,\"rot\":' + turn + ',\"color\":\"#A0FFFFFF\"}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"rect\",\"x\":' + fixed(50 + sx * (d + 10), 1) + ',\"y\":' + fixed(50 + sy * (d + 10), 1) + ',\"w\":18,\"h\":1,\"rot\":' + turn + ',\"color\":\"#A0FFFFFF\"}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"rect\",\"x\":34,\"y\":50,\"w\":16,\"h\":2,\"color\":\"#FFD060\",\"layer\":1}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"rect\",\"x\":66,\"y\":50,\"w\":16,\"h\":2,\"color\":\"#FFD060\",\"layer\":1}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"rect\",\"x\":50,\"y\":50,\"w\":4,\"h\":4,\"color\":\"#FFD060\",\"layer\":1}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"text\",\"x\":26,\"y\":92,\"text\":\"PITCH ' + fixed(pitch, 0) + '\",\"color\":\"#FFFFFF\",\"scale\":0.6,\"layer\":1}';
+gizmos = g + ',{\"type\":\"2d\",\"shape\":\"text\",\"x\":74,\"y\":92,\"text\":\"ROLL ' + fixed(roll, 0) + '\",\"color\":\"#FFFFFF\",\"scale\":0.6,\"layer\":1}]';
+",inputs:["pitch","roll"],outputs:["gizmos"]},type:"custom",x:480.0d,y:0.0d},{defaultPortValues:{},id:"horizon_screen",label:"Screen 0",properties:{screenIndex:0},type:"screen",x:720.0d,y:7.0d},{defaultPortValues:{},id:"about",properties:{comment:"Artificial horizon: the blue line is the horizon, the yellow mark is your craft. The line drops when the nose goes up and tilts against the roll. Put gyroscope 0 on the craft with its arrow toward the nose."},type:"comment",x:-240.0d,y:0.0d},{defaultPortValues:{},id:"gyro",label:"Gyroscope 0",properties:{gyroIndex:0},type:"gyroscope",x:240.0d,y:0.0d}],variables:[]}

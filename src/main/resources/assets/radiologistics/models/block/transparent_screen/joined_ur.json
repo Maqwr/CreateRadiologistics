@@ -1,0 +1,57 @@
+{
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "frame": "radiologistics:block/transparent_screen_frame",
+    "base": "radiologistics:block/transparent_screen_base",
+    "rl_socket": "radiologistics:block/transparent_screen_base",
+    "particle": "radiologistics:block/transparent_screen_base"
+  },
+  "elements": [
+    {
+      "name": "glass",
+      "from": [0, 2, 7],
+      "to": [16, 16, 9],
+      "faces": {
+        "north": {
+          "uv": [4, 4, 8, 7.5],
+          "texture": "#frame"
+        },
+        "south": {
+          "uv": [4, 8, 8, 11.5],
+          "texture": "#frame"
+        },
+        "west": {
+          "uv": [9, 0, 10, 7],
+          "texture": "#base"
+        }
+      }
+    },
+    {
+      "name": "stand",
+      "from": [0, 0, 6],
+      "to": [16, 2, 10],
+      "faces": {
+        "north": {
+          "uv": [0, 3, 8, 4],
+          "texture": "#base"
+        },
+        "south": {
+          "uv": [0, 6, 8, 7],
+          "texture": "#base"
+        },
+        "up": {
+          "uv": [0, 7, 8, 9],
+          "texture": "#base"
+        },
+        "down": {
+          "uv": [0, 7, 8, 9],
+          "texture": "#base"
+        },
+        "west": {
+          "uv": [12, 1, 14, 2],
+          "texture": "#base"
+        }
+      }
+    }
+  ]
+}

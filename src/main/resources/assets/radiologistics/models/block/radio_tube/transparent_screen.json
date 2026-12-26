@@ -1,0 +1,101 @@
+{
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "tube": "radiologistics:block/radio_tube",
+    "particle": "radiologistics:block/radio_tube"
+  },
+  "elements": [
+    {
+      "name": "tube_pin",
+      "from": [13, 0.5, 10.5],
+      "to": [14, 1.5, 11],
+      "faces": {
+        "east": {
+          "uv": [12, 4, 13, 4.5],
+          "texture": "#tube",
+          "rotation": 90
+        },
+        "south": {
+          "uv": [12, 4, 13, 5],
+          "texture": "#tube"
+        },
+        "west": {
+          "uv": [12, 4, 13, 4.5],
+          "texture": "#tube",
+          "rotation": 90
+        },
+        "up": {
+          "uv": [12, 4, 13, 4.5],
+          "texture": "#tube"
+        },
+        "down": {
+          "uv": [12, 4, 13, 4.5],
+          "texture": "#tube"
+        }
+      }
+    },
+    {
+      "name": "tube_collar",
+      "from": [12.5, 0, 11],
+      "to": [14.5, 2, 12],
+      "faces": {
+        "east": {
+          "uv": [8, 0, 10, 1],
+          "texture": "#tube",
+          "rotation": 90
+        },
+        "south": {
+          "uv": [8, 8, 10, 10],
+          "texture": "#tube"
+        },
+        "west": {
+          "uv": [8, 0, 10, 1],
+          "texture": "#tube",
+          "rotation": 90
+        },
+        "up": {
+          "uv": [8, 0, 10, 1],
+          "texture": "#tube"
+        },
+        "down": {
+          "uv": [8, 0, 10, 1],
+          "texture": "#tube"
+        }
+      }
+    },
+    {
+      "name": "tube_core",
+      "from": [13, 0.5, 12],
+      "to": [14, 1.5, 14],
+      "faces": {
+        "east": {
+          "uv": [12, 0, 13, 2],
+          "texture": "#tube",
+          "rotation": 90
+        },
+        "south": {
+          "uv": [13, 0, 14, 1],
+          "texture": "#tube"
+        },
+        "west": {
+          "uv": [12, 0, 13, 2],
+          "texture": "#tube",
+          "rotation": 90
+        },
+        "up": {
+          "uv": [12, 0, 13, 2],
+          "texture": "#tube"
+        },
+        "down": {
+          "uv": [12, 0, 13, 2],
+          "texture": "#tube"
+        }
+      },
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      }
+    }
+  ]
+}

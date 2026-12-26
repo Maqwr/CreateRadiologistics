@@ -20,12 +20,12 @@ public class GyroscopeSensorBlock extends BaseModuleBlock {
 
     private static final VoxelShape SHAPE = Shapes.or(
         Block.box(1.0, 0.0, 1.0, 15.0, 4.0, 15.0),
-        Block.box(4.0, 4.0, 4.0, 12.0, 9.0, 12.0)
+        Block.box(4.0, 4.0, 4.0, 12.0, 11.0, 12.0)
     );
 
     public GyroscopeSensorBlock(Properties properties) {
         super(properties, "gyroscope");
-        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
+        this.registerDefaultState(this.stateDefinition.any().setValue(com.radiologistics.create.link.PortSocket.TUBE, false).setValue(FACING, Direction.NORTH));
     }
 
     @Override
@@ -40,7 +40,7 @@ public class GyroscopeSensorBlock extends BaseModuleBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, com.radiologistics.create.link.PortSocket.TUBE);
     }
 
     @Override

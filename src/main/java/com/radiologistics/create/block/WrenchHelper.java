@@ -36,7 +36,10 @@ public class WrenchHelper {
 
     public static void dismantleBlock(BlockState state, Level level, BlockPos pos, Player player) {
         if (!level.isClientSide()) {
-            Block.popResource(level, pos, new ItemStack(state.getBlock()));
+            ItemStack drop = state.getBlock().getCloneItemStack(level, pos, state);
+            if (!drop.isEmpty()) {
+                Block.popResource(level, pos, drop);
+            }
             level.playSound(null, pos, state.getSoundType().getBreakSound(), SoundSource.BLOCKS, 1.0f, 1.0f);
             if (level instanceof ServerLevel serverLevel) {
                 serverLevel.sendParticles(
@@ -50,7 +53,9 @@ public class WrenchHelper {
     }
 
     public static void rotateBlock(BlockState state, Level level, BlockPos pos) {
-        if (state.hasProperty(BlockStateProperties.FACING)) {
+        if (state.getBlock() instanceof ScreenBlock) {
+            com.radiologistics.create.link.ScreenGroups.turn(level, pos);
+        } else if (state.hasProperty(BlockStateProperties.FACING)) {
             Direction current = state.getValue(BlockStateProperties.FACING);
             Direction next = getNextFacing(current);
             level.setBlock(pos, state.setValue(BlockStateProperties.FACING, next), 3);

@@ -1,0 +1,13 @@
+{
+  "type": "create:pressing",
+  "ingredients": [
+    {
+      "tag": "c:ingots/signal_alloy"
+    }
+  ],
+  "results": [
+    {
+      "id": "radiologistics:signal_alloy_sheet"
+    }
+  ]
+}

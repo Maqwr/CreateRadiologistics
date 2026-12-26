@@ -27,7 +27,7 @@ public class JammerBlock extends BaseModuleBlock {
 
     public JammerBlock(Properties properties) {
         super(properties, "jammer");
-        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, net.minecraft.core.Direction.UP));
+        this.registerDefaultState(this.stateDefinition.any().setValue(com.radiologistics.create.link.PortSocket.TUBE, false).setValue(FACING, net.minecraft.core.Direction.UP));
     }
 
     @Override
@@ -37,7 +37,7 @@ public class JammerBlock extends BaseModuleBlock {
 
     @Override
     protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, com.radiologistics.create.link.PortSocket.TUBE);
     }
 
     @Override

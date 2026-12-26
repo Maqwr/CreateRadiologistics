@@ -4,7 +4,8 @@
 	"texture_size": [64, 64],
 	"textures": {
 		"0": "radiologistics:block/audiotex",
-		"particle": "radiologistics:block/audiotex"
+		"particle": "radiologistics:block/audiotex",
+		"rl_socket": "radiologistics:block/port_socket"
 	},
 	"elements": [
 		{
@@ -44,7 +45,8 @@
 				"west": {"uv": [0.5, 1, 0, 1.5], "rotation": 90, "texture": "#0"},
 				"up": {"uv": [2.75, 0.25, 5, 2.5], "rotation": 180, "texture": "#0"}
 			}
-		}
+		},
+		{"name": "port_socket", "from": [12.0, 4.0, 12.0], "to": [15.0, 4.5, 15.0], "faces": {"north": {"uv": [0, 3, 3, 3.5], "texture": "#rl_socket"}, "east": {"uv": [0, 3, 3, 3.5], "texture": "#rl_socket"}, "south": {"uv": [0, 3, 3, 3.5], "texture": "#rl_socket"}, "west": {"uv": [0, 3, 3, 3.5], "texture": "#rl_socket"}, "up": {"uv": [0, 0, 3, 3], "texture": "#rl_socket"}}}
 	],
 	"display": {
 		"thirdperson_righthand": {

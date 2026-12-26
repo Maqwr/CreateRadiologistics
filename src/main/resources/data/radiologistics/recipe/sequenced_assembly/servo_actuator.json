@@ -1,0 +1,68 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "simulated"
+    }
+  ],
+  "type": "create:sequenced_assembly",
+  "ingredient": {
+    "item": "create:precision_mechanism"
+  },
+  "loops": 1,
+  "results": [
+    {
+      "id": "radiologistics:servo_actuator"
+    }
+  ],
+  "sequence": [
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "radiologistics:incomplete_servo_actuator"
+        },
+        {
+          "item": "simulated:directional_gearshift"
+        }
+      ],
+      "results": [
+        {
+          "id": "radiologistics:incomplete_servo_actuator"
+        }
+      ]
+    },
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "radiologistics:incomplete_servo_actuator"
+        },
+        {
+          "item": "radiologistics:circuit_board"
+        }
+      ],
+      "results": [
+        {
+          "id": "radiologistics:incomplete_servo_actuator"
+        }
+      ]
+    },
+    {
+      "type": "create:pressing",
+      "ingredients": [
+        {
+          "item": "radiologistics:incomplete_servo_actuator"
+        }
+      ],
+      "results": [
+        {
+          "id": "radiologistics:incomplete_servo_actuator"
+        }
+      ]
+    }
+  ],
+  "transitional_item": {
+    "id": "radiologistics:incomplete_servo_actuator"
+  }
+}

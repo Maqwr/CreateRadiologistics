@@ -26,27 +26,35 @@ public class ServoMotorRenderer implements BlockEntityRenderer<ServoMotorBlockEn
             net.minecraft.core.Direction.Axis axis = facing.getAxis();
             net.minecraft.world.level.block.state.BlockState shaftState = com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer.shaft(axis);
 
-            poseStack.pushPose();
+            boolean inputCog = state.getBlock() instanceof ServoMotorBlock servo && servo.hasInputCog();
             float inputOffset = (facing == net.minecraft.core.Direction.WEST || facing == net.minecraft.core.Direction.NORTH || facing == net.minecraft.core.Direction.DOWN) ? 0.3125f : -0.3125f;
-            if (axis == net.minecraft.core.Direction.Axis.X) {
-                poseStack.translate(inputOffset, 0, 0);
-                poseStack.translate(0.5f, 0.5f, 0.5f);
-                poseStack.scale(0.375f, 1.0f, 1.0f);
-                poseStack.translate(-0.5f, -0.5f, -0.5f);
-            } else if (axis == net.minecraft.core.Direction.Axis.Y) {
-                poseStack.translate(0, inputOffset, 0);
-                poseStack.translate(0.5f, 0.5f, 0.5f);
-                poseStack.scale(1.0f, 0.375f, 1.0f);
-                poseStack.translate(-0.5f, -0.5f, -0.5f);
+            poseStack.pushPose();
+            if (inputCog) {
+                net.createmod.catnip.render.SuperByteBuffer cog = net.createmod.catnip.render.CachedBuffers.partialFacingVertical(
+                    com.simibubi.create.AllPartialModels.SHAFTLESS_COGWHEEL, state,
+                    net.minecraft.core.Direction.fromAxisAndDirection(axis, net.minecraft.core.Direction.AxisDirection.POSITIVE));
+                com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer.renderRotatingBuffer(be, cog, poseStack, buffer.getBuffer(RenderType.solid()), combinedLight);
             } else {
-                poseStack.translate(0, 0, inputOffset);
-                poseStack.translate(0.5f, 0.5f, 0.5f);
-                poseStack.scale(1.0f, 1.0f, 0.375f);
-                poseStack.translate(-0.5f, -0.5f, -0.5f);
+                if (axis == net.minecraft.core.Direction.Axis.X) {
+                    poseStack.translate(inputOffset, 0, 0);
+                    poseStack.translate(0.5f, 0.5f, 0.5f);
+                    poseStack.scale(0.375f, 1.0f, 1.0f);
+                    poseStack.translate(-0.5f, -0.5f, -0.5f);
+                } else if (axis == net.minecraft.core.Direction.Axis.Y) {
+                    poseStack.translate(0, inputOffset, 0);
+                    poseStack.translate(0.5f, 0.5f, 0.5f);
+                    poseStack.scale(1.0f, 0.375f, 1.0f);
+                    poseStack.translate(-0.5f, -0.5f, -0.5f);
+                } else {
+                    poseStack.translate(0, 0, inputOffset);
+                    poseStack.translate(0.5f, 0.5f, 0.5f);
+                    poseStack.scale(1.0f, 1.0f, 0.375f);
+                    poseStack.translate(-0.5f, -0.5f, -0.5f);
+                }
+                com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer.renderRotatingKineticBlock(
+                    be, shaftState, poseStack, buffer.getBuffer(RenderType.solid()), combinedLight
+                );
             }
-            com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer.renderRotatingKineticBlock(
-                be, shaftState, poseStack, buffer.getBuffer(RenderType.solid()), combinedLight
-            );
             poseStack.popPose();
 
             poseStack.pushPose();

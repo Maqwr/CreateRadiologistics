@@ -2,6 +2,7 @@ package com.radiologistics.create.node.nodes;
 
 import com.radiologistics.create.node.AlgoNode;
 import com.radiologistics.create.node.EvaluationContext;
+import com.radiologistics.create.radio.RadioNetworkManager;
 import net.minecraft.nbt.CompoundTag;
 
 import java.util.Collections;
@@ -45,9 +46,11 @@ public class JammerNode extends AlgoNode {
             boolean active = true;
             if (evt instanceof Boolean b) {
                 active = b;
+            } else if (evt instanceof Number n) {
+                active = n.doubleValue() != 0.0;
             } else if (evt != null) {
                 String str = String.valueOf(evt).trim().toLowerCase();
-                active = str.equals("true") || str.equals("1");
+                active = str.equals("true") || str.equals("1") || str.equals("1.0");
             }
 
             if (!active) {
@@ -57,8 +60,8 @@ public class JammerNode extends AlgoNode {
             Object startObj = inputValues.get("start");
             Object endObj = inputValues.get("end");
 
-            int start = parseChannelVal(startObj);
-            int end = parseChannelVal(endObj);
+            int start = channel(startObj);
+            int end = channel(endObj);
 
             if (start > end) {
                 int temp = start;
@@ -74,8 +77,8 @@ public class JammerNode extends AlgoNode {
                 size = maxAllowedRange;
             }
 
-            if (end > 255) {
-                end = 255;
+            if (end > RadioNetworkManager.MAX_CHANNEL) {
+                end = RadioNetworkManager.MAX_CHANNEL;
                 start = end - size + 1;
                 if (start < 0) start = 0;
             } else {
@@ -87,19 +90,7 @@ public class JammerNode extends AlgoNode {
         return null;
     }
 
-    private int parseChannelVal(Object obj) {
-        if (obj == null) return 0;
-        if (obj instanceof Number num) {
-            int val = num.intValue();
-            return Math.max(0, val);
-        }
-        try {
-            String str = String.valueOf(obj).replaceAll("[^0-9-]", "");
-            if (str.isEmpty()) return 0;
-            int val = Integer.parseInt(str);
-            return Math.max(0, val);
-        } catch (NumberFormatException e) {
-            return 0;
-        }
+    private static int channel(Object value) {
+        return value == null ? 0 : RadioNetworkManager.parseChannel(String.valueOf(value));
     }
 }

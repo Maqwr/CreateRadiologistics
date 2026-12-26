@@ -1,0 +1,17 @@
+{links:[{fromNode:"position",fromPort:"y",toNode:"measure",toPort:"y"},{fromNode:"get_height_y",fromPort:"value",toNode:"measure",toPort:"py"},{fromNode:"get_climb_now",fromPort:"value",toNode:"measure",toPort:"last"},{fromNode:"position",fromPort:"y",toNode:"set_height_y",toPort:"value"},{fromNode:"measure",fromPort:"climb",toNode:"set_climb_now",toPort:"value"},{fromNode:"position",fromPort:"y",toNode:"panel",toPort:"height"},{fromNode:"measure",fromPort:"climb",toNode:"panel",toPort:"climb"},{fromNode:"panel",fromPort:"gizmos",toNode:"height_screen",toPort:"gizmos"}],nodes:[{defaultPortValues:{},id:"height_screen",label:"Screen 0",properties:{screenIndex:0},type:"screen",x:960.0d,y:56.25d},{defaultPortValues:{},id:"get_height_y",properties:{variableName:"height_y"},type:"variable",x:240.0d,y:92.0d},{defaultPortValues:{},id:"measure",label:"Climb in blocks per second",properties:{codeScript:"double raw = (y - py) * 20;
+climb = last + (raw - last) * 0.2;
+if (abs(raw) > 200) { climb = last; }
+",inputs:["y","py","last"],outputs:["climb"]},type:"custom",x:480.0d,y:91.0d},{defaultPortValues:{},id:"set_height_y",properties:{variableName:"height_y"},type:"set_variable",x:480.0d,y:1.0d},{defaultPortValues:{},id:"get_climb_now",properties:{variableName:"climb_now"},type:"variable",x:240.0d,y:168.0d},{defaultPortValues:{},id:"set_climb_now",properties:{variableName:"climb_now"},type:"set_variable",x:720.0d,y:147.25d},{defaultPortValues:{},id:"about",properties:{comment:"Altimeter: shows the height of your craft and how fast it climbs or sinks, in blocks per second. Put gyroscope 0 and screen 0 on the craft."},type:"comment",x:-240.0d,y:0.0d},{defaultPortValues:{},id:"position",label:"Gyroscope 0 position",properties:{gyroIndex:0},type:"gyroscope_position",x:240.0d,y:0.0d},{defaultPortValues:{},id:"panel",label:"Altimeter panel",properties:{codeScript:"double bar = clamp(climb * 4, -40, 40);
+string color = '#80FFFF';
+string plus = '';
+if (climb >= 0.05) { color = '#60FF80'; plus = '+'; }
+if (climb <= -0.05) { color = '#FF9050'; }
+string g = '[{\"type\":\"2d\",\"shape\":\"rect\",\"x\":50,\"y\":50,\"w\":100,\"h\":100,\"color\":\"#C0101820\",\"layer\":-1}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"text\",\"x\":42,\"y\":16,\"text\":\"HEIGHT\",\"color\":\"#9FB8C8\",\"scale\":0.6}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"text\",\"x\":42,\"y\":38,\"text\":\"' + fixed(height, 0) + '\",\"color\":\"#FFFFFF\",\"scale\":2}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"text\",\"x\":42,\"y\":66,\"text\":\"' + plus + fixed(climb, 1) + '\",\"color\":\"' + color + '\"}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"text\",\"x\":42,\"y\":78,\"text\":\"blocks/s\",\"color\":\"#9FB8C8\",\"scale\":0.5}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"rect\",\"x\":88,\"y\":50,\"w\":8,\"h\":82,\"color\":\"#40FFFFFF\"}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"rect\",\"x\":88,\"y\":' + fixed(50 - bar / 2, 1) + ',\"w\":8,\"h\":' + fixed(abs(bar), 1) + ',\"color\":\"' + color + '\"}';
+gizmos = g + ',{\"type\":\"2d\",\"shape\":\"rect\",\"x\":88,\"y\":50,\"w\":12,\"h\":1,\"color\":\"#FFFFFF\",\"layer\":1}]';
+",inputs:["height","climb"],outputs:["gizmos"]},type:"custom",x:720.0d,y:49.25d}],variables:[{name:"height_y",type:"number",value:"0.0"},{name:"climb_now",type:"number",value:"0.0"}]}

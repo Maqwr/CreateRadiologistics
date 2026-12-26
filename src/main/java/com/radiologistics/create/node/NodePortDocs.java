@@ -1,4 +1,7 @@
 package com.radiologistics.create.node;
+
+import com.radiologistics.create.radio.RadioNetworkManager;
+
 import java.util.HashMap;
 import java.util.Map;
 
@@ -618,9 +621,9 @@ public class NodePortDocs {
             "Выделенная часть", "Текст (String)", "Текстовый фрагмент по указанному индексу.");
 
         regIn("signal", "channel",
-            "Радіоканал", "Текст / Число", "Номер або назва радіоканалу для прослуховування.",
-            "Radio Channel", "Text / Number", "Name or frequency number of radio channel to listen to.",
-            "Радиоканал", "Текст / Число", "Номер или название радиоканала для прослушивания.");
+            "Радіоканал", "Число (0 .. 255)", "Номер радіоканалу для прослуховування, від 0 до 255. Більше число стає 255, літери ігноруються.",
+            "Radio Channel", "Number (0 .. 255)", "Number of the radio channel to listen to, from 0 to 255. A larger number becomes 255, letters are ignored.",
+            "Радиоканал", "Число (0 .. 255)", "Номер радиоканала для прослушивания, от 0 до 255. Большее число становится 255, буквы игнорируются.");
 
         regOut("signal", "value",
             "Отриманий сигнал", "Текст (Повідомлення)", "Останнє повідомлення, прийняте з ефіру на цьому радіоканалі.",
@@ -628,9 +631,9 @@ public class NodePortDocs {
             "Полученный сигнал", "Текст (Сообщение)", "Последнее сообщение, принятое из эфира на этом радиоканале.");
 
         regIn("antenna_output", "channel",
-            "Радіоканал", "Текст / Число", "Номер або назва каналу для радіопередачі.",
-            "Radio Channel", "Text / Number", "Channel name or frequency to broadcast over.",
-            "Радиоканал", "Текст / Число", "Номер или название канала для радиопередачи.");
+            "Радіоканал", "Число (0 .. 255)", "Номер каналу для радіопередачі, від 0 до 255. Більше число стає 255, літери ігноруються.",
+            "Radio Channel", "Number (0 .. 255)", "Number of the channel to broadcast on, from 0 to 255. A larger number becomes 255, letters are ignored.",
+            "Радиоканал", "Число (0 .. 255)", "Номер канала для радиопередачи, от 0 до 255. Большее число становится 255, буквы игнорируются.");
 
         regIn("antenna_output", "message",
             "Повідомлення", "Текст / Будь-який тип", "Текстові дані для трансляції в радіоефір.",
@@ -643,14 +646,14 @@ public class NodePortDocs {
             "Сигнал передачи (Event)", "Булево / Импульс", "При значении true отправляет сообщение в радиоэфир через антенну.");
 
         regIn("jammer", "start",
-            "Початок діапазону", "Число (Канал)", "Початковий номер діапазону частот радіоперешкод.",
-            "Start Frequency", "Number (Channel)", "Lower frequency bound of jammed radio spectrum.",
-            "Начало диапазона", "Число (Канал)", "Начальный номер диапазона частот радиопомех.");
+            "Початок діапазону", "Число (0 .. 255)", "Перший канал, який глушиться, від 0 до 255.",
+            "First Channel", "Number (0 .. 255)", "First channel to jam, from 0 to 255.",
+            "Начало диапазона", "Число (0 .. 255)", "Первый канал, который глушится, от 0 до 255.");
 
         regIn("jammer", "end",
-            "Кінець діапазону", "Число (Канал)", "Кінцевий номер діапазону частот радіоперешкод.",
-            "End Frequency", "Number (Channel)", "Upper frequency bound of jammed radio spectrum.",
-            "Конец диапазона", "Число (Канал)", "Конечный номер диапазона частот радиопомех.");
+            "Кінець діапазону", "Число (0 .. 255)", "Останній канал, який глушиться, від 0 до 255. Одна глушилка покриває до 25 каналів.",
+            "Last Channel", "Number (0 .. 255)", "Last channel to jam, from 0 to 255. One jammer covers up to 25 channels.",
+            "Конец диапазона", "Число (0 .. 255)", "Последний канал, который глушится, от 0 до 255. Одна глушилка покрывает до 25 каналов.");
 
         regIn("jammer", "event",
             "Увімкнення глушіння", "Булеве (true / false)", "При true глушить усі радіосигнали у вказаному діапазоні навколо комп'ютера.",
@@ -681,6 +684,11 @@ public class NodePortDocs {
             "Індекс треку", "Число (0, 1...)", "Номер виявленого об'єкта у списку радіолокаційних контактів.",
             "Track Index", "Number (0, 1...)", "0-based contact track index from radar targets list.",
             "Индекс трека", "Число (0, 1...)", "Номер обнаруженного объекта в списке радиолокационных контактов.");
+
+        regIn("detected_objects", "name",
+            "Фільтр за назвою", "Текст (Назва)", "Якщо задано, у списку лишаються тільки контакти з цією назвою (без урахування регістру), і 'index' та 'count' рахуються серед них. Корабель Sable показується під назвою з його таблички Nameplate.",
+            "Name Filter", "Text (Name)", "When set, only contacts with this name (case-insensitive) are listed, and 'index' and 'count' refer to them. A Sable ship is listed under the name on its Nameplate.",
+            "Фильтр по имени", "Текст (Название)", "Если задан, в списке остаются только контакты с этим именем (без учета регистра), и 'index' и 'count' считаются среди них. Корабль Sable отображается под именем с его таблички Nameplate.");
 
         regOut("detected_objects", "x",
             "Об'єкт X", "Число (Координата)", "Світова координата X виявленого радаром контакту.",
@@ -753,9 +761,9 @@ public class NodePortDocs {
             "Угол курса (Yaw)", "Число (-180° .. 180°)", "Компасный курс стрелки гироскопа (носа): 0° = север, 90° = восток, 180° = юг, -90° = запад. Как yaw в Pos to Rot.");
 
         regOut("gyroscope", "pitch",
-            "Тангаж (Pitch)", "Число (-90° .. 90°)", "Тангаж носа (стрілки): + = ніс угору, - = ніс униз, 0° = горизонт.",
-            "Pitch", "Number (-90° .. 90°)", "Nose (arrow) pitch: + = nose up, - = nose down, 0° = level.",
-            "Тангаж (Pitch)", "Число (-90° .. 90°)", "Тангаж носа (стрелки): + = нос вверх, - = нос вниз, 0° = горизонт.");
+            "Тангаж (Pitch)", "Число (-180° .. 180°)", "Тангаж носа (стрілки): + = ніс угору, - = ніс униз, 0° = горизонт. У мертвій петлі йде далі: 90° = ніс угору, 180° = догори дриґом, -90° = ніс униз.",
+            "Pitch", "Number (-180° .. 180°)", "Nose (arrow) pitch: + = nose up, - = nose down, 0° = level. It keeps counting through a loop: 90° = nose up, 180° = upside down, -90° = nose down.",
+            "Тангаж (Pitch)", "Число (-180° .. 180°)", "Тангаж носа (стрелки): + = нос вверх, - = нос вниз, 0° = горизонт. В мёртвой петле идёт дальше: 90° = нос вверх, 180° = вверх ногами, -90° = нос вниз.");
 
         regOut("gyroscope", "roll",
             "Крен (Roll)", "Число (-180° .. 180°)", "Крен навколо стрілки: + = праве крило вниз, - = ліве крило вниз, ±180° = догори дриґом.",
@@ -877,6 +885,11 @@ public class NodePortDocs {
             "Input Stream", "AudioStream (JSON)", "Audio stream source from sound_play, text_speak, or microphone.",
             "Входной аудиопоток", "Аудиопоток (JSON)", "Звуковой поток от sound_play, text_speak или microphone.");
 
+        regIn("audio_play", "loop",
+            "Повтор (Loop)", "Булеве (true / false)", "true або не підключено: після кінця звук починається знову, поки Event увімкнено. false: звук грає один раз на кожне вмикання Event (для оголошень і привітань).",
+            "Repeat (Loop)", "Boolean (true / false)", "True or unconnected: the sound starts again after it ends while Event stays on. False: it plays once each time Event turns on (for announcements and greetings).",
+            "Повтор (Loop)", "Булево (true / false)", "true или не подключено: после конца звук начинается снова, пока Event включён. false: звук играет один раз на каждое включение Event (для объявлений и приветствий).");
+
         regOut("audio_play", "current_time",
             "Поточний час", "Число (Секунди)", "Поточна позиція відтворення звуку у секундах.",
             "Current Time", "Number (Seconds)", "Current elapsed audio playback position in seconds.",
@@ -897,6 +910,11 @@ public class NodePortDocs {
             "Input Stream", "AudioStream (JSON)", "Audio stream piped into pilot's helmet headset.",
             "Входной аудиопоток", "Аудиопоток (JSON)", "Звуковой поток от sound_play, text_speak или microphone.");
 
+        regIn("helmet_audioset", "loop",
+            "Повтор (Loop)", "Булеве (true / false)", "true або не підключено: після кінця звук починається знову, поки Event увімкнено. false: звук грає один раз на кожне вмикання Event (для оголошень і привітань).",
+            "Repeat (Loop)", "Boolean (true / false)", "True or unconnected: the sound starts again after it ends while Event stays on. False: it plays once each time Event turns on (for announcements and greetings).",
+            "Повтор (Loop)", "Булево (true / false)", "true или не подключено: после конца звук начинается снова, пока Event включён. false: звук играет один раз на каждое включение Event (для объявлений и приветствий).");
+
         regOut("helmet_audioset", "current_time",
             "Поточний час", "Число (Секунди)", "Поточний час відтворення аудіо у секундах.",
             "Current Time", "Number (Seconds)", "Current audio playback timestamp in seconds.",
@@ -916,6 +934,11 @@ public class NodePortDocs {
             "Вхідний аудіопотік", "Аудіопотік (JSON)", "Звуковий потік від sound_play, text_speak або microphone.",
             "Input Stream", "AudioStream (JSON)", "Audio stream piped into pilot's helmet headset.",
             "Входной аудиопоток", "Аудиопоток (JSON)", "Звуковой поток от sound_play, text_speak или microphone.");
+
+        regIn("helmet_audio", "loop",
+            "Повтор (Loop)", "Булеве (true / false)", "true або не підключено: після кінця звук починається знову, поки Event увімкнено. false: звук грає один раз на кожне вмикання Event (для оголошень і привітань).",
+            "Repeat (Loop)", "Boolean (true / false)", "True or unconnected: the sound starts again after it ends while Event stays on. False: it plays once each time Event turns on (for announcements and greetings).",
+            "Повтор (Loop)", "Булево (true / false)", "true или не подключено: после конца звук начинается снова, пока Event включён. false: звук играет один раз на каждое включение Event (для объявлений и приветствий).");
 
         regOut("helmet_audio", "current_time",
             "Поточний час", "Число (Секунди)", "Поточний час відтворення аудіо у секундах.",
@@ -1352,6 +1375,15 @@ public class NodePortDocs {
             "Text Value", "Text / Any Type", "Input data rendered as text live on node plate.",
             "Текстовая строка", "Текст / Любой тип", "Входные данные для текстового просмотра на панели ноды.");
 
+    }
+
+    public static String inputRange(String nodeType, String port) {
+        boolean channel = switch (nodeType) {
+            case "signal", "antenna_output" -> port.equals("channel");
+            case "jammer" -> port.equals("start") || port.equals("end");
+            default -> false;
+        };
+        return channel ? "0-" + RadioNetworkManager.MAX_CHANNEL : "";
     }
 
     public static PortDoc getDoc(String nodeType, String portName, boolean isOutput, String lang) {

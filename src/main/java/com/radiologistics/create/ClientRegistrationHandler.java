@@ -25,6 +25,12 @@ public class ClientRegistrationHandler {
     }
 
     @SubscribeEvent
+    public static void registerItemColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
+        event.register((stack, tintIndex) -> tintIndex == 1 ? 0xFF000000 | com.radiologistics.create.link.CableItems.colorOf(stack) : -1,
+            com.radiologistics.create.registry.ModItems.WIRE.get());
+    }
+
+    @SubscribeEvent
     public static void registerAdditionalModels(ModelEvent.RegisterAdditional event) {
         event.register(ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath(Radiologistics.MODID, "block/radio_transmitter_click")));
         event.register(ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath(Radiologistics.MODID, "block/gyroscope_sensor_gyro")));

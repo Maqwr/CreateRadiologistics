@@ -1,0 +1,50 @@
+{links:[{fromNode:"get_t",fromPort:"value",toNode:"market",toPort:"t"},{fromNode:"period",fromPort:"value",toNode:"market",toPort:"period"},{fromNode:"get_p1",fromPort:"value",toNode:"market",toPort:"p1"},{fromNode:"get_p2",fromPort:"value",toNode:"market",toPort:"p2"},{fromNode:"get_p3",fromPort:"value",toNode:"market",toPort:"p3"},{fromNode:"get_c1",fromPort:"value",toNode:"market",toPort:"c1"},{fromNode:"get_c2",fromPort:"value",toNode:"market",toPort:"c2"},{fromNode:"get_c3",fromPort:"value",toNode:"market",toPort:"c3"},{fromNode:"noise_1",fromPort:"result",toNode:"market",toPort:"r1"},{fromNode:"noise_2",fromPort:"result",toNode:"market",toPort:"r2"},{fromNode:"noise_3",fromPort:"result",toNode:"market",toPort:"r3"},{fromNode:"demand_1",fromPort:"value",toNode:"market",toPort:"d1"},{fromNode:"demand_2",fromPort:"value",toNode:"market",toPort:"d2"},{fromNode:"demand_3",fromPort:"value",toNode:"market",toPort:"d3"},{fromNode:"market",fromPort:"next_t",toNode:"set_t",toPort:"value"},{fromNode:"market",fromPort:"next_p1",toNode:"set_p1",toPort:"value"},{fromNode:"market",fromPort:"next_p2",toNode:"set_p2",toPort:"value"},{fromNode:"market",fromPort:"next_p3",toNode:"set_p3",toPort:"value"},{fromNode:"market",fromPort:"next_c1",toNode:"set_c1",toPort:"value"},{fromNode:"market",fromPort:"next_c2",toNode:"set_c2",toPort:"value"},{fromNode:"market",fromPort:"next_c3",toNode:"set_c3",toPort:"value"},{fromNode:"get_p1",fromPort:"value",toNode:"board_text",toPort:"p1"},{fromNode:"get_p2",fromPort:"value",toNode:"board_text",toPort:"p2"},{fromNode:"get_p3",fromPort:"value",toNode:"board_text",toPort:"p3"},{fromNode:"get_c1",fromPort:"value",toNode:"board_text",toPort:"c1"},{fromNode:"get_c2",fromPort:"value",toNode:"board_text",toPort:"c2"},{fromNode:"get_c3",fromPort:"value",toNode:"board_text",toPort:"c3"},{fromNode:"board_text",fromPort:"text",toNode:"board",toPort:"text"},{fromNode:"get_p1",fromPort:"value",toNode:"chart",toPort:"p1"},{fromNode:"get_p2",fromPort:"value",toNode:"chart",toPort:"p2"},{fromNode:"get_p3",fromPort:"value",toNode:"chart",toPort:"p3"},{fromNode:"get_c1",fromPort:"value",toNode:"chart",toPort:"c1"},{fromNode:"get_c2",fromPort:"value",toNode:"chart",toPort:"c2"},{fromNode:"get_c3",fromPort:"value",toNode:"chart",toPort:"c3"},{fromNode:"get_t",fromPort:"value",toNode:"chart",toPort:"t"},{fromNode:"period",fromPort:"value",toNode:"chart",toPort:"period"},{fromNode:"chart",fromPort:"gizmos",toNode:"chart_screen",toPort:"gizmos"}],nodes:[{defaultPortValues:{},id:"get_p1",properties:{variableName:"p1"},type:"variable",x:240.0d,y:91.0d},{defaultPortValues:{},id:"set_p3",properties:{variableName:"p3"},type:"set_variable",x:720.0d,y:853.625d},{defaultPortValues:{},id:"get_p2",properties:{variableName:"p2"},type:"variable",x:240.0d,y:167.0d},{defaultPortValues:{},id:"get_p3",properties:{variableName:"p3"},type:"variable",x:240.0d,y:243.0d},{defaultPortValues:{},id:"about",properties:{comment:"Stock exchange: three goods change price every period. Prices drift at random, drift up with demand and slowly return to their base price (10, 25 and 80, set in the market script). The Display Board shows the price list, Screen 0 the chart."},type:"comment",x:-240.0d,y:0.0d},{defaultPortValues:{},id:"get_t",label:"Ticks since the last update",properties:{variableName:"t"},type:"variable",x:240.0d,y:0.0d},{defaultPortValues:{},id:"board_text",label:"Price list text",properties:{codeScript:"string a1 = '=';
+string a2 = '=';
+string a3 = '=';
+if (c1 > 0) { a1 = '+'; }
+if (c1 < 0) { a1 = '-'; }
+if (c2 > 0) { a2 = '+'; }
+if (c2 < 0) { a2 = '-'; }
+if (c3 > 0) { a3 = '+'; }
+if (c3 < 0) { a3 = '-'; }
+text = 'IRON    ' + fixed(p1, 2) + ' ' + a1 + '\\n' + 'GOLD    ' + fixed(p2, 2) + ' ' + a2 + '\\n' + 'DIAMOND ' + fixed(p3, 2) + ' ' + a3;
+",inputs:["p1","p2","p3","c1","c2","c3"],outputs:["text"]},type:"custom",x:480.0d,y:341.625d},{defaultPortValues:{},id:"set_t",properties:{variableName:"t"},type:"set_variable",x:720.0d,y:583.625d},{defaultPortValues:{max:"1.0",min:"-1.0"},id:"noise_1",properties:{},type:"random",x:240.0d,y:547.0d},{defaultPortValues:{max:"1.0",min:"-1.0"},id:"noise_2",properties:{},type:"random",x:240.0d,y:637.0d},{defaultPortValues:{max:"1.0",min:"-1.0"},id:"noise_3",properties:{},type:"random",x:240.0d,y:727.0d},{defaultPortValues:{},id:"hardware",properties:{comment:"Demand comes from Redstone Links tuned to emerald + iron ingot, gold ingot or diamond: use analog levers or Create's threshold switches, 0 = no demand, 15 = huge demand. Set the board position on the board node to a Create Display Board."},type:"comment",x:-240.0d,y:195.0d},{defaultPortValues:{},id:"period",label:"Ticks between price updates",properties:{value:100.0d},type:"number",x:0.0d,y:0.0d},{defaultPortValues:{},id:"demand_1",label:"Iron demand (emerald + iron)",properties:{freq1:"minecraft:emerald",freq2:"minecraft:iron_ingot",receivedStrength:0},type:"link_input",x:240.0d,y:817.0d},{defaultPortValues:{},id:"set_c1",properties:{variableName:"c1"},type:"set_variable",x:720.0d,y:943.625d},{defaultPortValues:{},id:"demand_3",label:"Diamond demand (emerald + diamond)",properties:{freq1:"minecraft:emerald",freq2:"minecraft:diamond",receivedStrength:0},type:"link_input",x:240.0d,y:999.0d},{defaultPortValues:{},id:"demand_2",label:"Gold demand (emerald + gold)",properties:{freq1:"minecraft:emerald",freq2:"minecraft:gold_ingot",receivedStrength:0},type:"link_input",x:240.0d,y:908.0d},{defaultPortValues:{},id:"chart_screen",label:"Screen 0",properties:{screenIndex:0},type:"screen",x:720.0d,y:208.625d},{defaultPortValues:{},id:"set_c2",properties:{variableName:"c2"},type:"set_variable",x:720.0d,y:1033.625d},{defaultPortValues:{},id:"set_c3",properties:{variableName:"c3"},type:"set_variable",x:720.0d,y:1123.625d},{defaultPortValues:{},id:"get_c2",properties:{variableName:"c2"},type:"variable",x:240.0d,y:395.0d},{defaultPortValues:{},id:"market",label:"Market: new prices",properties:{codeScript:"next_t = t + 1;
+next_p1 = p1;
+next_p2 = p2;
+next_p3 = p3;
+next_c1 = c1;
+next_c2 = c2;
+next_c3 = c3;
+if (next_t >= period) {
+    next_t = 0;
+    next_p1 = round(clamp(p1 + p1 * (r1 * 0.03 + d1 * 0.004) + (10 - p1) * 0.05, 1, 1000) * 100) / 100;
+    next_p2 = round(clamp(p2 + p2 * (r2 * 0.03 + d2 * 0.004) + (25 - p2) * 0.05, 1, 1000) * 100) / 100;
+    next_p3 = round(clamp(p3 + p3 * (r3 * 0.03 + d3 * 0.004) + (80 - p3) * 0.05, 1, 1000) * 100) / 100;
+    next_c1 = (next_p1 - p1) / p1 * 100;
+    next_c2 = (next_p2 - p2) / p2 * 100;
+    next_c3 = (next_p3 - p3) / p3 * 100;
+}
+",inputs:["t","period","p1","p2","p3","c1","c2","c3","r1","r2","r3","d1","d2","d3"],outputs:["next_t","next_p1","next_p2","next_p3","next_c1","next_c2","next_c3"]},type:"custom",x:480.0d,y:495.625d},{defaultPortValues:{},id:"get_c3",properties:{variableName:"c3"},type:"variable",x:240.0d,y:471.0d},{defaultPortValues:{},id:"set_p1",properties:{variableName:"p1"},type:"set_variable",x:720.0d,y:673.625d},{defaultPortValues:{},id:"set_p2",properties:{variableName:"p2"},type:"set_variable",x:720.0d,y:763.625d},{defaultPortValues:{},id:"chart",label:"Price chart",properties:{codeScript:"double h1 = clamp(p1 / 10 * 40, 2, 70);
+double h2 = clamp(p2 / 25 * 40, 2, 70);
+double h3 = clamp(p3 / 80 * 40, 2, 70);
+string k1 = '#E05050';
+string k2 = '#E05050';
+string k3 = '#E05050';
+if (c1 >= 0) { k1 = '#50D070'; }
+if (c2 >= 0) { k2 = '#50D070'; }
+if (c3 >= 0) { k3 = '#50D070'; }
+string g = '[{\"type\":\"2d\",\"shape\":\"rect\",\"x\":50,\"y\":50,\"w\":100,\"h\":100,\"color\":\"#C0101820\",\"layer\":-1}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"rect\",\"x\":50,\"y\":48,\"w\":96,\"h\":1,\"color\":\"#80FFFFFF\"}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"rect\",\"x\":20,\"y\":' + fixed(88 - h1 / 2, 1) + ',\"w\":18,\"h\":' + fixed(h1, 1) + ',\"color\":\"' + k1 + '\"}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"rect\",\"x\":50,\"y\":' + fixed(88 - h2 / 2, 1) + ',\"w\":18,\"h\":' + fixed(h2, 1) + ',\"color\":\"' + k2 + '\"}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"rect\",\"x\":80,\"y\":' + fixed(88 - h3 / 2, 1) + ',\"w\":18,\"h\":' + fixed(h3, 1) + ',\"color\":\"' + k3 + '\"}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"text\",\"x\":20,\"y\":' + fixed(84 - h1, 1) + ',\"text\":\"' + fixed(p1, 1) + '\",\"color\":\"' + k1 + '\",\"scale\":0.45}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"text\",\"x\":50,\"y\":' + fixed(84 - h2, 1) + ',\"text\":\"' + fixed(p2, 1) + '\",\"color\":\"' + k2 + '\",\"scale\":0.45}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"text\",\"x\":80,\"y\":' + fixed(84 - h3, 1) + ',\"text\":\"' + fixed(p3, 1) + '\",\"color\":\"' + k3 + '\",\"scale\":0.45}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"text\",\"x\":20,\"y\":93,\"text\":\"IRON\",\"color\":\"#FFFFFF\",\"scale\":0.4}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"text\",\"x\":50,\"y\":93,\"text\":\"GOLD\",\"color\":\"#FFFFFF\",\"scale\":0.4}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"text\",\"x\":80,\"y\":93,\"text\":\"DIAMOND\",\"color\":\"#FFFFFF\",\"scale\":0.4}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"text\",\"x\":50,\"y\":6,\"text\":\"MARKET\",\"color\":\"#FFD060\",\"scale\":0.5}';
+g = g + ',{\"type\":\"2d\",\"shape\":\"rect\",\"x\":' + fixed(2 + t / period * 48, 1) + ',\"y\":98,\"w\":' + fixed(t / period * 96, 1) + ',\"h\":2,\"color\":\"#FFD060\"}]';
+gizmos = g;
+",inputs:["p1","p2","p3","c1","c2","c3","t","period"],outputs:["gizmos"]},type:"custom",x:480.0d,y:159.625d},{defaultPortValues:{},id:"board",label:"Create Display Board",properties:{boardPos:0L},type:"display_board",x:720.0d,y:376.625d},{defaultPortValues:{},id:"get_c1",properties:{variableName:"c1"},type:"variable",x:240.0d,y:319.0d}],variables:[{name:"c3",type:"number",value:"0.0"},{name:"p1",type:"number",value:"10.0"},{name:"p2",type:"number",value:"25.0"},{name:"p3",type:"number",value:"80.0"},{name:"t",type:"number",value:"0.0"},{name:"c1",type:"number",value:"0.0"},{name:"c2",type:"number",value:"0.0"}]}

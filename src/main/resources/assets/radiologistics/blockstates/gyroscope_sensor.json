@@ -1,8 +1,117 @@
 {
-  "variants": {
-    "facing=north": { "model": "radiologistics:block/gyroscope_sensor" },
-    "facing=south": { "model": "radiologistics:block/gyroscope_sensor", "y": 180 },
-    "facing=west": { "model": "radiologistics:block/gyroscope_sensor", "y": 270 },
-    "facing=east": { "model": "radiologistics:block/gyroscope_sensor", "y": 90 }
-  }
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "radiologistics:block/gyroscope_sensor"
+      }
+    },
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "radiologistics:block/gyroscope_sensor",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "radiologistics:block/gyroscope_sensor",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "radiologistics:block/gyroscope_sensor",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab_glass"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab_glass",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab_glass",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "tube": "true"
+      },
+      "apply": {
+        "model": "radiologistics:block/radio_tube/slab_glass",
+        "y": 90
+      }
+    }
+  ]
 }

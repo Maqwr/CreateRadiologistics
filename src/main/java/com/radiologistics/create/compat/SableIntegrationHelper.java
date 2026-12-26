@@ -47,6 +47,8 @@ public class SableIntegrationHelper {
     private static Method bboxToMojangMethod;
     private static Method poseTransformPosMethod;
     private static Method poseTransformPosInvMethod;
+    private static Method subLevelIdMethod;
+    private static Method subLevelNameMethod;
     private static final Map<Class<?>, Method> POSE_METHOD_CACHE = new ConcurrentHashMap<>();
     private static final Map<Class<?>, Method> ROT_METHOD_CACHE = new ConcurrentHashMap<>();
     private static final Map<Class<?>, Method> POSE_TRANSFORM_CACHE = new ConcurrentHashMap<>();
@@ -106,7 +108,27 @@ public class SableIntegrationHelper {
                 poseTransformPosInvMethod = poseInterface.getMethod("transformPositionInverse", Vec3.class);
                 poseTransformPosInvMethod.setAccessible(true);
             } catch (Throwable ignored) {}
+            try {
+                subLevelIdMethod = subLevelClass.getMethod("getUniqueId");
+                subLevelNameMethod = subLevelClass.getMethod("getName");
+            } catch (Throwable ignored) {}
         }
+    }
+
+    public static String getSubLevelName(Level level, Vec3 near, String uniqueId) {
+        if (!IS_LOADED || level == null || near == null || uniqueId == null || companionInstance == null
+                || getAllIntersectingMethod == null || boundingBox3dCtor == null || subLevelIdMethod == null || subLevelNameMethod == null) return null;
+        try {
+            Object box = boundingBox3dCtor.newInstance(near.x - 2, near.y - 2, near.z - 2, near.x + 2, near.y + 2, near.z + 2);
+            Object found = getAllIntersectingMethod.invoke(companionInstance, getParentLevel(level), box);
+            if (!(found instanceof Iterable<?> subLevels)) return null;
+            for (Object sub : subLevels) {
+                if (sub == null || !uniqueId.equals(String.valueOf(subLevelIdMethod.invoke(sub)))) continue;
+                Object name = subLevelNameMethod.invoke(sub);
+                return name instanceof String text && !text.isBlank() ? text.strip() : null;
+            }
+        } catch (Throwable ignored) {}
+        return null;
     }
 
     public static boolean isLoaded() {

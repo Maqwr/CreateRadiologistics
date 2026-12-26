@@ -1,0 +1,96 @@
+{
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "tube": "radiologistics:block/radio_tube",
+    "particle": "radiologistics:block/radio_tube"
+  },
+  "elements": [
+    {
+      "name": "tube_bulb",
+      "from": [12.5, 0, 12],
+      "to": [14.5, 2, 14.5],
+      "faces": {
+        "east": {
+          "uv": [0, 0, 2, 2.5],
+          "texture": "#tube",
+          "rotation": 90
+        },
+        "south": {
+          "uv": [0, 4, 2, 6],
+          "texture": "#tube"
+        },
+        "west": {
+          "uv": [0, 0, 2, 2.5],
+          "texture": "#tube",
+          "rotation": 90
+        },
+        "up": {
+          "uv": [0, 0, 2, 2.5],
+          "texture": "#tube"
+        },
+        "down": {
+          "uv": [0, 0, 2, 2.5],
+          "texture": "#tube"
+        }
+      }
+    },
+    {
+      "name": "tube_dome",
+      "from": [13, 0.5, 14.5],
+      "to": [14, 1.5, 15.5],
+      "faces": {
+        "east": {
+          "uv": [3, 0, 4, 1],
+          "texture": "#tube",
+          "rotation": 90
+        },
+        "south": {
+          "uv": [3, 4, 4, 5],
+          "texture": "#tube"
+        },
+        "west": {
+          "uv": [3, 0, 4, 1],
+          "texture": "#tube",
+          "rotation": 90
+        },
+        "up": {
+          "uv": [3, 0, 4, 1],
+          "texture": "#tube"
+        },
+        "down": {
+          "uv": [3, 0, 4, 1],
+          "texture": "#tube"
+        }
+      }
+    },
+    {
+      "name": "tube_tip",
+      "from": [13.25, 0.75, 15.5],
+      "to": [13.75, 1.25, 16],
+      "faces": {
+        "east": {
+          "uv": [5, 0, 5.5, 0.5],
+          "texture": "#tube",
+          "rotation": 90
+        },
+        "south": {
+          "uv": [5, 4, 5.5, 4.5],
+          "texture": "#tube"
+        },
+        "west": {
+          "uv": [5, 0, 5.5, 0.5],
+          "texture": "#tube",
+          "rotation": 90
+        },
+        "up": {
+          "uv": [5, 0, 5.5, 0.5],
+          "texture": "#tube"
+        },
+        "down": {
+          "uv": [5, 0, 5.5, 0.5],
+          "texture": "#tube"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": {
+      "tag": "c:plates/brass"
+    },
+    "A": {
+      "item": "radiologistics:quartz_resonator"
+    },
+    "B": {
+      "tag": "c:ingots/brass"
+    }
+  },
+  "pattern": [
+    "S S",
+    "SAS",
+    " B "
+  ],
+  "result": {
+    "count": 1,
+    "id": "radiologistics:tuning_fork"
+  },
+  "show_notification": true
+}

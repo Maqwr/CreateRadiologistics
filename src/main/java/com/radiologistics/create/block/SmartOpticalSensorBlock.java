@@ -27,7 +27,7 @@ public class SmartOpticalSensorBlock extends Block implements EntityBlock, com.s
 
     public SmartOpticalSensorBlock(Properties properties) {
         super(properties);
-        this.registerDefaultState(this.stateDefinition.any()
+        this.registerDefaultState(this.stateDefinition.any().setValue(com.radiologistics.create.link.PortSocket.TUBE, false)
             .setValue(FACING, Direction.UP)
             .setValue(POWERED, false));
     }
@@ -53,7 +53,7 @@ public class SmartOpticalSensorBlock extends Block implements EntityBlock, com.s
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, POWERED);
+        builder.add(FACING, POWERED, com.radiologistics.create.link.PortSocket.TUBE);
     }
 
     @Override

@@ -3,22 +3,23 @@
   "category": "misc",
   "key": {
     "G": {
-      "item": "minecraft:glass_pane"
+      "tag": "c:glass_panes"
     },
-    "T": {
-      "item": "create:electron_tube"
+    "B": {
+      "item": "radiologistics:circuit_board"
     },
-    "A": {
+    "L": {
       "item": "create:andesite_alloy"
     }
   },
   "pattern": [
     "GGG",
-    "GTG",
-    "AAA"
+    "GBG",
+    "LLL"
   ],
   "result": {
-    "count": 1,
+    "count": 2,
     "id": "radiologistics:transparent_screen"
-  }
+  },
+  "show_notification": false
 }

@@ -1,22 +1,147 @@
 {
-	"render_type": "minecraft:cutout",
-	"texture_size": [64, 64],
-	"textures": {
-		"0": "radiologistics:block/gyrosensortex",
-		"particle": "radiologistics:block/gyrosensortex"
-	},
-	"elements": [
-		{
-			"from": [6.5, 4.5, 6.5],
-			"to": [9.5, 7.5, 9.5],
-			"faces": {
-				"north": {"uv": [3.25, 1, 4, 1.75], "texture": "#0"},
-				"east": {"uv": [3.25, 1, 4, 1.75], "texture": "#0"},
-				"south": {"uv": [3.25, 1, 4, 1.75], "texture": "#0"},
-				"west": {"uv": [3.25, 1, 4, 1.75], "texture": "#0"},
-				"up": {"uv": [3.25, 1, 4, 1.75], "texture": "#0"},
-				"down": {"uv": [3.25, 1, 4, 1.75], "texture": "#0"}
-			}
-		}
-	]
+  "parent": "block/block",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "shell": "radiologistics:block/gyroscope_sphere",
+    "core": "radiologistics:block/gyroscope_core",
+    "particle": "radiologistics:block/gyroscope_sphere"
+  },
+  "elements": [
+    {
+      "from": [
+        7,
+        6.5,
+        7
+      ],
+      "to": [
+        9,
+        8.5,
+        9
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            4,
+            4
+          ],
+          "texture": "#core"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            4,
+            4
+          ],
+          "texture": "#core"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            4
+          ],
+          "texture": "#core"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            4
+          ],
+          "texture": "#core"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            4,
+            4
+          ],
+          "texture": "#core"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            4,
+            4
+          ],
+          "texture": "#core"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        5.5,
+        6
+      ],
+      "to": [
+        10,
+        9.5,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6,
+            6.5,
+            10,
+            10.5
+          ],
+          "texture": "#shell"
+        },
+        "south": {
+          "uv": [
+            6,
+            6.5,
+            10,
+            10.5
+          ],
+          "texture": "#shell"
+        },
+        "east": {
+          "uv": [
+            6,
+            6.5,
+            10,
+            10.5
+          ],
+          "texture": "#shell"
+        },
+        "west": {
+          "uv": [
+            6,
+            6.5,
+            10,
+            10.5
+          ],
+          "texture": "#shell"
+        },
+        "up": {
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "texture": "#shell"
+        },
+        "down": {
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "texture": "#shell"
+        }
+      }
+    }
+  ]
 }
