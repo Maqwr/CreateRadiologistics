@@ -38,8 +38,8 @@ public class HelmetOverlayRenderer {
         if (!isHelmet) return;
 
         GuiGraphics g = event.getGuiGraphics();
-        int screenW = mc.getWindow().getGuiScaledWidth();
-        int screenH = mc.getWindow().getGuiScaledHeight();
+        int guiW = mc.getWindow().getGuiScaledWidth();
+        int guiH = mc.getWindow().getGuiScaledHeight();
         int borderSize = 60;
         for (int i = 0; i < borderSize; i += 2) {
             float alpha = 1.0f - ((float) i / borderSize);
@@ -47,13 +47,10 @@ public class HelmetOverlayRenderer {
             int alphaInt = (int) (alpha * 0x60);
             int col = (alphaInt << 24) | 0x0055FF;
 
-            g.fill(0, i, screenW, i + 2, col);
-
-            g.fill(0, screenH - i - 2, screenW, screenH - i, col);
-
-            g.fill(i, 0, i + 2, screenH, col);
-
-            g.fill(screenW - i - 2, 0, screenW - i, screenH, col);
+            g.fill(0, i, guiW, i + 2, col);
+            g.fill(0, guiH - i - 2, guiW, guiH - i, col);
+            g.fill(i, 0, i + 2, guiH, col);
+            g.fill(guiW - i - 2, 0, guiW - i, guiH, col);
         }
 
         BlockPos linkedPos = null;
@@ -73,6 +70,15 @@ public class HelmetOverlayRenderer {
 
         String json = ClientOnlyHandler.getActiveHelmetGizmosJson();
         if (json == null || json.equals("[]") || json.isBlank()) return;
+
+        int screenW = mc.getWindow().getWidth();
+        int screenH = mc.getWindow().getHeight();
+        double guiScale = mc.getWindow().getGuiScale();
+        float invGuiScale = guiScale > 0 ? (float) (1.0 / guiScale) : 1.0f;
+
+        g.flush();
+        g.pose().pushPose();
+        g.pose().scale(invGuiScale, invGuiScale, 1.0f);
 
         try {
             JsonElement root = JsonParser.parseString(json);
@@ -97,7 +103,11 @@ public class HelmetOverlayRenderer {
                     g.flush();
                 }
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        } finally {
+            g.flush();
+            g.pose().popPose();
+        }
     }
 
     private static void fillClamped(GuiGraphics g, int x1, int y1, int x2, int y2, int color, double minX, double maxX, double minY, double maxY, net.minecraft.client.renderer.RenderType renderType) {
@@ -164,59 +174,61 @@ public class HelmetOverlayRenderer {
                 double x2 = obj.has("x2") ? (obj.get("x2").getAsDouble() + ox) : (x + w);
                 double y2 = obj.has("y2") ? (obj.get("y2").getAsDouble() + oy) : (y + h);
                 drawLine(g, (int)x, (int)y, (int)x2, (int)y2, col, minX, maxX, minY, maxY, renderType);
-        } else if (shape.equals("text")) {
-            float scale = 1.0f;
-            if (obj.has("scale")) {
-                scale = obj.get("scale").getAsFloat();
-            } else if (obj.has("size")) {
-                scale = obj.get("size").getAsFloat();
-            } else {
-                if (outline > 0 && outline < 10) {
-                    scale = (float) outline;
-                } else if (outline >= 10) {
-                    scale = outline / 100.0f;
+            } else if (shape.equals("text")) {
+                float scale = 1.0f;
+                if (obj.has("scale")) {
+                    scale = obj.get("scale").getAsFloat();
+                } else if (obj.has("size")) {
+                    scale = obj.get("size").getAsFloat();
+                } else if (h > 0 && h != 80.0) {
+                    scale = (float) (h / (double) font.lineHeight);
+                } else {
+                    if (outline > 0 && outline < 10) {
+                        scale = (float) outline;
+                    } else if (outline >= 10) {
+                        scale = outline / 100.0f;
+                    }
                 }
-            }
-            if (scale <= 0) scale = 1.0f;
-            int tw = font.width(text);
-            int th = font.lineHeight;
-            double scaledW = tw * scale;
-            double scaledH = th * scale;
-            if (x + scaledW / 2.0 < minX || x - scaledW / 2.0 > maxX || y + scaledH / 2.0 < minY || y - scaledH / 2.0 > maxY) {
-                return;
-            }
-            g.pose().pushPose();
-            g.pose().translate(x, y, 0.05f);
-            g.pose().scale(scale, scale, 1.0f);
-            g.drawString(font, text, -tw / 2, -th / 2, col, false);
-            g.pose().popPose();
-        } else if (shape.equals("grid")) {
-            int gw = obj.has("gw") ? obj.get("gw").getAsInt() : 16;
-            int gh = obj.has("gh") ? obj.get("gh").getAsInt() : 16;
-            String colorsStr = obj.has("colors") ? obj.get("colors").getAsString() : "";
-            double pixelW = w / gw;
-            double pixelH = h / gh;
+                if (scale <= 0) scale = 1.0f;
+                int tw = font.width(text);
+                int th = font.lineHeight;
+                double scaledW = tw * scale;
+                double scaledH = th * scale;
+                if (x + scaledW / 2.0 < minX || x - scaledW / 2.0 > maxX || y + scaledH / 2.0 < minY || y - scaledH / 2.0 > maxY) {
+                    return;
+                }
+                g.pose().pushPose();
+                g.pose().translate(x, y, 0.05f);
+                g.pose().scale(scale, scale, 1.0f);
+                g.drawString(font, text, -tw / 2, -th / 2, col, false);
+                g.pose().popPose();
+            } else if (shape.equals("grid")) {
+                int gw = obj.has("gw") ? obj.get("gw").getAsInt() : 16;
+                int gh = obj.has("gh") ? obj.get("gh").getAsInt() : 16;
+                String colorsStr = obj.has("colors") ? obj.get("colors").getAsString() : "";
+                double pixelW = w / gw;
+                double pixelH = h / gh;
 
-            for (int u = 0; u < gw; u++) {
-                for (int v = 0; v < gh; v++) {
-                    int idx = (u * gh + v) * 8;
-                    if (idx + 8 <= colorsStr.length()) {
-                        String colorHex = colorsStr.substring(idx, idx + 8);
-                        try {
-                            long parsedVal = Long.parseLong(colorHex, 16);
-                            int pixelCol = (int) parsedVal;
-                            if ((pixelCol & 0xFF000000) != 0) {
-                                int px1 = (int)(x + u * pixelW);
-                                int py1 = (int)(y + (gh - 1 - v) * pixelH);
-                                int px2 = (int)(x + u * pixelW + pixelW + 0.5);
-                                int py2 = (int)(y + (gh - 1 - v) * pixelH + pixelH + 0.5);
-                                fillClamped(g, px1, py1, px2, py2, pixelCol, minX, maxX, minY, maxY, renderType);
-                            }
-                        } catch (NumberFormatException ignored) {}
+                for (int u = 0; u < gw; u++) {
+                    for (int v = 0; v < gh; v++) {
+                        int idx = (u * gh + v) * 8;
+                        if (idx + 8 <= colorsStr.length()) {
+                            String colorHex = colorsStr.substring(idx, idx + 8);
+                            try {
+                                long parsedVal = Long.parseLong(colorHex, 16);
+                                int pixelCol = (int) parsedVal;
+                                if ((pixelCol & 0xFF000000) != 0) {
+                                    int px1 = (int)(x + u * pixelW);
+                                    int py1 = (int)(y + (gh - 1 - v) * pixelH);
+                                    int px2 = (int)(x + u * pixelW + pixelW + 0.5);
+                                    int py2 = (int)(y + (gh - 1 - v) * pixelH + pixelH + 0.5);
+                                    fillClamped(g, px1, py1, px2, py2, pixelCol, minX, maxX, minY, maxY, renderType);
+                                }
+                            } catch (NumberFormatException ignored) {}
+                        }
                     }
                 }
             }
-        }
         } finally {
             if (rotated) {
                 g.pose().popPose();
@@ -410,7 +422,6 @@ public class HelmetOverlayRenderer {
     }
 
     public static void drawLine(GuiGraphics g, int x1, int y1, int x2, int y2, int color, double minX, double maxX, double minY, double maxY, net.minecraft.client.renderer.RenderType renderType) {
-
         int dx = Math.abs(x2 - x1);
         int dy = Math.abs(y2 - y1);
         int sx = x1 < x2 ? 1 : -1;
@@ -449,4 +460,3 @@ public class HelmetOverlayRenderer {
         return list;
     }
 }
-
